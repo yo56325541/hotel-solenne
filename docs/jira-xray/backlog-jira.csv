@@ -1,0 +1,89 @@
+"Work item ID","Parent","Work type","Summary","Description","Priority","Story Points","Label"
+"1","","Epic","Comptes et accès","Réserver l'accès aux données de l'hôtel au personnel identifié.","High","","solenne"
+"2","","Epic","Clients et chambres","Tenir à jour les fiches des clients et le parc de chambres.","High","","solenne"
+"3","","Epic","Réservations","Enregistrer des séjours sans erreur de montant ni double réservation.","High","","solenne"
+"4","","Epic","Pilotage et assistant IA","Suivre l'activité et interroger les données en français, sans risque pour la base.","High","","solenne"
+"5","1","Story","Créer un compte","En tant qu'employé de l'hôtel, je veux créer un compte afin d'accéder à l'application avec mes propres identifiants.
+
+Critères d'acceptation
+1. Given un e-mail non utilisé, When je m'inscris avec un mot de passe d'au moins 6 caractères, Then mon compte est créé et je suis connecté.
+2. Given le formulaire d'inscription, When le mot de passe a moins de 6 caractères, Then l'inscription est refusée avec un message.
+
+Priorité : Sans compte, aucune autre fonction n'est accessible.","High","2","sprint-1"
+"6","1","Story","Se connecter et protéger les données","En tant qu'employé de l'hôtel, je veux me connecter afin que seules les personnes autorisées consultent les données.
+
+Critères d'acceptation
+1. Given un compte existant, When je saisis un mauvais mot de passe, Then l'accès est refusé sans préciser quel champ est faux.
+2. Given aucune session ouverte, When une page demande des données, Then elles ne sont pas renvoyées.
+
+Priorité : Les données des clients sont personnelles.","High","3","sprint-1"
+"7","2","Story","Gérer les fiches clients","En tant que réceptionniste, je veux créer et modifier les fiches clients afin de retrouver rapidement les coordonnées d'un voyageur.
+
+Critères d'acceptation
+1. Given un e-mail non utilisé, When j'enregistre un client avec prénom, nom et e-mail, Then il apparaît dans la liste.
+2. Given un client existant, When je crée une autre fiche avec le même e-mail, Then la création est refusée.
+
+Priorité : Nécessaire aux réservations, mais les fiches changent peu.","Medium","3","sprint-1"
+"8","2","Story","Gérer les chambres","En tant que responsable, je veux gérer les chambres, leur tarif et leur capacité afin de ne proposer que des informations exactes.
+
+Critères d'acceptation
+1. Given le formulaire de chambre, When la capacité est comprise entre 1 et 12, Then la chambre est enregistrée.
+2. Given le formulaire de chambre, When la capacité est hors de ces bornes, Then l'enregistrement est refusé.
+
+Priorité : Nécessaire aux réservations, mais le parc change rarement.","Medium","3","sprint-1"
+"9","2","Story","Voir les chambres libres sur des dates","En tant que réceptionniste, je veux voir les chambres libres sur une période afin de répondre immédiatement à une demande.
+
+Critères d'acceptation
+1. Given une chambre déjà réservée sur la période, When je choisis ces dates, Then elle est indiquée comme réservée et ne peut pas être choisie.
+2. Given une chambre en maintenance, When je choisis des dates, Then elle ne peut pas être choisie.
+
+Priorité : Première question posée par un client au téléphone.","High","3","sprint-1"
+"10","3","Story","Créer une réservation","En tant que réceptionniste, je veux enregistrer un séjour avec un montant calculé automatiquement afin d'éviter les erreurs de facturation.
+
+Critères d'acceptation
+1. Given une chambre libre, When j'enregistre un séjour, Then le montant est égal au nombre de nuits multiplié par le prix de la nuit.
+2. Given le formulaire de réservation, When le départ n'est pas après l'arrivée, Then la réservation est refusée.
+
+Priorité : Fonction centrale : c'est elle qui produit le chiffre d'affaires.","Highest","5","sprint-1"
+"11","3","Story","Empêcher les réservations impossibles","En tant que réceptionniste, je veux que les conflits soient bloqués afin de ne jamais promettre une chambre indisponible.
+
+Critères d'acceptation
+1. Given un séjour existant, When je réserve la même chambre sur des dates qui se chevauchent, Then la réservation est refusée.
+2. Given un séjour existant, When j'en crée un autre qui commence le jour de son départ, Then il est accepté.
+3. Given une chambre pour 2 personnes, When je réserve pour 3, Then la réservation est refusée.
+
+Priorité : Une double réservation oblige à reloger un client.","Highest","5","sprint-1"
+"12","3","Story","Annuler une réservation","En tant que réceptionniste, je veux annuler une réservation afin de remettre la chambre en vente.
+
+Critères d'acceptation
+1. Given une réservation confirmée, When je l'annule, Then la chambre redevient libre sur ces dates.
+2. Given une réservation déjà annulée, When je l'annule de nouveau, Then l'action est refusée.
+
+Priorité : Moins fréquent que la création, mais libère des chambres à vendre.","Medium","2","sprint-2"
+"13","4","Story","Consulter le tableau de bord","En tant que responsable, je veux voir l'activité du jour et le statut des séjours afin de repérer ce qui demande une action.
+
+Critères d'acceptation
+1. Given des séjours confirmés et terminés, When j'ouvre le tableau de bord, Then leurs statuts sont affichés différemment.
+
+Priorité : Utile chaque jour, mais l'information existe déjà dans les listes.","Medium","5","sprint-2"
+"14","4","Story","Générer le rapport d'occupation","En tant que responsable, je veux un rapport d'occupation sur une période afin de suivre le chiffre d'affaires.
+
+Critères d'acceptation
+1. Given un séjour à cheval sur deux mois, When je génère le rapport du premier mois, Then seules les nuits de ce mois sont comptées.
+2. Given le formulaire du rapport, When la fin précède le début ou que la période dépasse 366 jours, Then le rapport est refusé.
+
+Priorité : Base des décisions sur les prix et les périodes creuses.","High","5","sprint-2"
+"15","4","Story","Poser une question en français","En tant que responsable, je veux poser une question en français sur l'activité afin d'obtenir un chiffre sans construire de rapport.
+
+Critères d'acceptation
+1. Given des séjours ce mois-ci, When je demande le chiffre d'affaires du mois, Then la réponse est identique à celle du tableau de bord.
+2. Given une chambre sans nuit vendue ce mois-ci, When je demande les chambres sans vente, Then elle figure dans la réponse.
+
+Priorité : Évolution qui fait gagner du temps, sans bloquer le travail quotidien.","Medium","8","sprint-2"
+"16","4","Story","Protéger la base derrière l'assistant","En tant que responsable, je veux que l'assistant soit limité à la lecture de données non sensibles afin de protéger l'hôtel et ses clients.
+
+Critères d'acceptation
+1. Given la page Assistant IA, When je demande une suppression, Then elle est refusée et les données restent intactes.
+2. Given la page Assistant IA, When je demande des coordonnées de clients, Then aucune n'est affichée.
+
+Priorité : Condition pour ouvrir l'assistant : il ne doit rien modifier ni divulguer.","High","5","sprint-2"
