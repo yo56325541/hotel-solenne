@@ -9,22 +9,24 @@ const EPICS = [
 
 const s = (id, epic, sprint, points, priorite, pourquoi, titre, recit, criteres) => ({ id, epic, sprint, points, priorite, pourquoi, titre, recit, criteres });
 const STORIES = [
-  s(5, 1, 1, 2, 'High', "Sans compte, aucune autre fonction n'est accessible.", 'Créer un compte',
-    "En tant qu'employé de l'hôtel, je veux créer un compte afin d'accéder à l'application avec mes propres identifiants.",
-    ["Given un e-mail non utilisé, When je m'inscris avec un mot de passe d'au moins 6 caractères, Then mon compte est créé et je suis connecté.",
+  s(5, 1, 1, 3, 'High', "Sans compte, un client ne peut pas réserver en ligne.", 'Créer un compte client',
+    "En tant que client, je veux créer un compte afin de réserver et de suivre mes séjours.",
+    ["Given un e-mail inconnu de l'hôtel, When je m'inscris avec un mot de passe d'au moins 6 caractères, Then un compte client est créé, jamais un compte administrateur.",
       "Given le formulaire d'inscription, When le mot de passe a moins de 6 caractères, Then l'inscription est refusée avec un message."]),
-  s(6, 1, 1, 3, 'High', 'Les données des clients sont personnelles.', 'Se connecter et protéger les données',
-    "En tant qu'employé de l'hôtel, je veux me connecter afin que seules les personnes autorisées consultent les données.",
+  s(6, 1, 1, 5, 'Highest', 'Les données des clients sont personnelles.', 'Se connecter et protéger les données',
+    "En tant que responsable de l'hôtel, je veux que chacun n'accède qu'à ce qui le concerne afin de protéger les données des clients.",
     ["Given un compte existant, When je saisis un mauvais mot de passe, Then l'accès est refusé sans préciser quel champ est faux.",
-      "Given aucune session ouverte, When une page demande des données, Then elles ne sont pas renvoyées."]),
-  s(7, 2, 1, 3, 'Medium', 'Nécessaire aux réservations, mais les fiches changent peu.', 'Gérer les fiches clients',
-    "En tant que réceptionniste, je veux créer et modifier les fiches clients afin de retrouver rapidement les coordonnées d'un voyageur.",
-    ["Given un e-mail non utilisé, When j'enregistre un client avec prénom, nom et e-mail, Then il apparaît dans la liste.",
-      "Given un client existant, When je crée une autre fiche avec le même e-mail, Then la création est refusée."]),
-  s(8, 2, 1, 3, 'Medium', 'Nécessaire aux réservations, mais le parc change rarement.', 'Gérer les chambres',
-    'En tant que responsable, je veux gérer les chambres, leur tarif et leur capacité afin de ne proposer que des informations exactes.',
-    ["Given le formulaire de chambre, When la capacité est comprise entre 1 et 12, Then la chambre est enregistrée.",
-      "Given le formulaire de chambre, When la capacité est hors de ces bornes, Then l'enregistrement est refusé."]),
+      "Given aucune session ouverte, When une page demande des données, Then elles ne sont pas renvoyées.",
+      "Given un compte client, When il ouvre une page de gestion, Then l'accès est refusé."]),
+  s(7, 2, 1, 5, 'Medium', 'Nécessaire aux réservations, mais ces fiches changent peu.', 'Gérer les clients et les chambres',
+    "En tant que réceptionniste, je veux gérer les fiches des clients et des chambres afin de travailler avec des informations exactes.",
+    ["Given un client existant, When je crée une autre fiche avec le même e-mail, Then la création est refusée.",
+      "Given le formulaire de chambre, When la capacité est hors des bornes 1 à 12, Then l'enregistrement est refusé."]),
+  s(8, 3, 2, 5, 'High', 'Évolution qui évite un appel à la réception pour chaque demande.', "Réserver depuis l'espace client",
+    "En tant que client, je veux voir les chambres disponibles et mes réservations afin de demander un séjour sans appeler l'hôtel.",
+    ["Given des dates choisies, When je lance la recherche, Then seules les chambres libres sont affichées.",
+      "Given une chambre disponible, When je la réserve, Then une demande « En attente » apparaît dans mes réservations.",
+      "Given d'autres clients ont des séjours, When j'ouvre mon espace, Then je ne vois que les miens."]),
   s(9, 2, 1, 3, 'High', 'Première question posée par un client au téléphone.', 'Voir les chambres libres sur des dates',
     'En tant que réceptionniste, je veux voir les chambres libres sur une période afin de répondre immédiatement à une demande.',
     ["Given une chambre déjà réservée sur la période, When je choisis ces dates, Then elle est indiquée comme réservée et ne peut pas être choisie.",
@@ -61,7 +63,7 @@ const STORIES = [
 
 const SPRINTS = [
   { n: 1, but: "À la fin du Sprint 1, un réceptionniste connecté peut enregistrer un séjour sur une chambre réellement libre, au bon montant." },
-  { n: 2, but: "À la fin du Sprint 2, le responsable peut suivre l'activité et interroger les données en français sans pouvoir les altérer." },
+  { n: 2, but: "À la fin du Sprint 2, un client peut demander un séjour en ligne, et le responsable peut suivre l'activité et interroger les données sans pouvoir les altérer." },
 ];
 
 module.exports = { EPICS, STORIES, SPRINTS };

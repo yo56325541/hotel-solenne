@@ -3,34 +3,36 @@
 "2","","Epic","Clients et chambres","Tenir à jour les fiches des clients et le parc de chambres.","High","","solenne"
 "3","","Epic","Réservations","Enregistrer des séjours sans erreur de montant ni double réservation.","High","","solenne"
 "4","","Epic","Pilotage et assistant IA","Suivre l'activité et interroger les données en français, sans risque pour la base.","High","","solenne"
-"5","1","Story","Créer un compte","En tant qu'employé de l'hôtel, je veux créer un compte afin d'accéder à l'application avec mes propres identifiants.
+"5","1","Story","Créer un compte client","En tant que client, je veux créer un compte afin de réserver et de suivre mes séjours.
 
 Critères d'acceptation
-1. Given un e-mail non utilisé, When je m'inscris avec un mot de passe d'au moins 6 caractères, Then mon compte est créé et je suis connecté.
+1. Given un e-mail inconnu de l'hôtel, When je m'inscris avec un mot de passe d'au moins 6 caractères, Then un compte client est créé, jamais un compte administrateur.
 2. Given le formulaire d'inscription, When le mot de passe a moins de 6 caractères, Then l'inscription est refusée avec un message.
 
-Priorité : Sans compte, aucune autre fonction n'est accessible.","High","2","sprint-1"
-"6","1","Story","Se connecter et protéger les données","En tant qu'employé de l'hôtel, je veux me connecter afin que seules les personnes autorisées consultent les données.
+Priorité : Sans compte, un client ne peut pas réserver en ligne.","High","3","sprint-1"
+"6","1","Story","Se connecter et protéger les données","En tant que responsable de l'hôtel, je veux que chacun n'accède qu'à ce qui le concerne afin de protéger les données des clients.
 
 Critères d'acceptation
 1. Given un compte existant, When je saisis un mauvais mot de passe, Then l'accès est refusé sans préciser quel champ est faux.
 2. Given aucune session ouverte, When une page demande des données, Then elles ne sont pas renvoyées.
+3. Given un compte client, When il ouvre une page de gestion, Then l'accès est refusé.
 
-Priorité : Les données des clients sont personnelles.","High","3","sprint-1"
-"7","2","Story","Gérer les fiches clients","En tant que réceptionniste, je veux créer et modifier les fiches clients afin de retrouver rapidement les coordonnées d'un voyageur.
-
-Critères d'acceptation
-1. Given un e-mail non utilisé, When j'enregistre un client avec prénom, nom et e-mail, Then il apparaît dans la liste.
-2. Given un client existant, When je crée une autre fiche avec le même e-mail, Then la création est refusée.
-
-Priorité : Nécessaire aux réservations, mais les fiches changent peu.","Medium","3","sprint-1"
-"8","2","Story","Gérer les chambres","En tant que responsable, je veux gérer les chambres, leur tarif et leur capacité afin de ne proposer que des informations exactes.
+Priorité : Les données des clients sont personnelles.","Highest","5","sprint-1"
+"7","2","Story","Gérer les clients et les chambres","En tant que réceptionniste, je veux gérer les fiches des clients et des chambres afin de travailler avec des informations exactes.
 
 Critères d'acceptation
-1. Given le formulaire de chambre, When la capacité est comprise entre 1 et 12, Then la chambre est enregistrée.
-2. Given le formulaire de chambre, When la capacité est hors de ces bornes, Then l'enregistrement est refusé.
+1. Given un client existant, When je crée une autre fiche avec le même e-mail, Then la création est refusée.
+2. Given le formulaire de chambre, When la capacité est hors des bornes 1 à 12, Then l'enregistrement est refusé.
 
-Priorité : Nécessaire aux réservations, mais le parc change rarement.","Medium","3","sprint-1"
+Priorité : Nécessaire aux réservations, mais ces fiches changent peu.","Medium","5","sprint-1"
+"8","3","Story","Réserver depuis l'espace client","En tant que client, je veux voir les chambres disponibles et mes réservations afin de demander un séjour sans appeler l'hôtel.
+
+Critères d'acceptation
+1. Given des dates choisies, When je lance la recherche, Then seules les chambres libres sont affichées.
+2. Given une chambre disponible, When je la réserve, Then une demande « En attente » apparaît dans mes réservations.
+3. Given d'autres clients ont des séjours, When j'ouvre mon espace, Then je ne vois que les miens.
+
+Priorité : Évolution qui évite un appel à la réception pour chaque demande.","High","5","sprint-2"
 "9","2","Story","Voir les chambres libres sur des dates","En tant que réceptionniste, je veux voir les chambres libres sur une période afin de répondre immédiatement à une demande.
 
 Critères d'acceptation

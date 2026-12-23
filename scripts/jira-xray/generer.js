@@ -14,6 +14,7 @@ const { spawn } = require('child_process');
 const { EPICS, STORIES, SPRINTS } = require('./backlog');
 const TESTS = require('./tests');
 const { generer, ecrireBase } = require('../donnees-synthetiques');
+const { nommerAdmin } = require('../admin');
 const { todayISO, formatDateFr } = require('../../server/dates');
 const { etatLlm } = require('../../server/assistant/llm');
 
@@ -52,9 +53,12 @@ async function executer() {
     });
     const compte = await appel('/auth/register', { nom: 'Testeur', prenom: 'Xray', email: 'testeur@example.com', password: 'testeur-demo' }, { cookie: '' });
     cookie = compte.cookie.split(';')[0];
+    nommerAdmin(fichier, 'testeur@example.com');
+    let client = '';
     const resultats = new Map();
     for (const test of TESTS) {
-      const r = await test.run({ appel });
+      const r = await test.run({ appel, client });
+      if (test.id === 1) client = (await appel('/auth/login', { email: 'nour.essai@example.com', password: 'Essai-1' }, { cookie: '' })).cookie.split(';')[0];
       resultats.set(test.id, r);
       console.log(`${r.ok ? 'PASS' : 'FAIL'}  ${tc(test)}  ${test.titre} : ${r.obtenu}`);
     }
@@ -103,7 +107,7 @@ Fichier produit par \`npm run jira:xray\`, exécution du ${formatDateFr(todayISO
 1. Créez un projet Scrum **vide** avec la clé \`${cle}\`, et activez l'estimation en Story Points.
 2. Importez [backlog-jira.csv](backlog-jira.csv) avec l'import CSV de Jira (droits d'administrateur nécessaires).
 3. Associez chaque colonne au champ du même nom. \`Work item ID\` et \`Parent\` relient les Stories aux Epics. Si vos priorités sont en français, associez Highest, High et Medium aux vôtres.
-4. Vérifiez la clé de « Créer un compte ». Si ce n'est pas ${jira(5)}, relancez la génération avec la bonne clé et le bon numéro avant l'étape 3 : \`npm run jira:xray -- --cle ABC --story1 12\`. Les Stories doivent se suivre dans l'ordre du tableau ci-dessous.
+4. Vérifiez la clé de « Créer un compte client ». Si ce n'est pas ${jira(5)}, relancez la génération avec la bonne clé et le bon numéro avant l'étape 3 : \`npm run jira:xray -- --cle ABC --story1 12\`. Les Stories doivent se suivre dans l'ordre du tableau ci-dessous.
 
 ${table(['Clé', 'Epic', 'Story', 'Priorité', 'Points', 'Sprint', 'État à reporter'], STORIES.map((x) => [jira(x.id), EPICS.find((e) => e.id === x.epic).titre, x.titre, x.priorite, x.points, x.sprint, etatStory(x)]))}
 
@@ -153,7 +157,7 @@ ${table(['Story', 'Critères', 'Tests', 'Résultat'], STORIES.map((x) => { const
 ### Analyse
 
 - ${TESTS.length} tests : ${['positif', 'négatif', 'valeur limite'].map((n) => `${TESTS.filter((x) => x.nature === n).length} ${n === 'valeur limite' ? 'de valeurs limites' : `${n}s`}`).join(', ')}. Bilan : ${bilan(TESTS)}.
-- Les ${STORIES.length} Stories ont au moins un test. Certains critères ne sont pas testés seuls, par exemple la création normale d'un client (${jira(7)}).
+- Les ${STORIES.length} Stories ont au moins un test. La couverture porte sur les cas principaux, pas sur chaque combinaison.
 ${echecs.length ? echecs.map((x) => `- **${tc(x)} échoue** (${jira(x.story)}, ${x.titre}). ${res.get(x.id).obtenu}`).join('\n') : '- Aucun échec sur cette exécution.'}
 - Les réponses de l'assistant dépendent du modèle : TC-18 a échoué lors d'un essai précédent le 23 décembre 2026, puis réussi. Voir le [rapport de validation](../VALIDATION_TEXT_TO_SQL.md).
 

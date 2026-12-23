@@ -10,7 +10,8 @@ const vm = require('vm');
 
 const MDP = 'Essai-1'; // valeur fictive, propre à la base de démonstration
 const DEMO = 'Application démarrée avec « npm run demo -- --reset ».';
-const CONNECTE = `${DEMO} Testeur connecté.`;
+const CONNECTE = `${DEMO} Connecté en administrateur (admin@example.com, voir README).`;
+const CLIENT = `${DEMO} Connecté avec le compte client nour.essai@example.com.`;
 const euros = (n) => `${n} €`;
 const resa = (chambre_id, date_arrivee, date_depart, nb_personnes = 1) => ({ client_id: 1, chambre_id, date_arrivee, date_depart, nb_personnes, statut: 'confirmee' });
 const t = (id, story, nature, titre, pre, etapes, run) => ({ id, story, nature, titre, pre, etapes, run });
@@ -18,16 +19,16 @@ const t = (id, story, nature, titre, pre, etapes, run) => ({ id, story, nature, 
 module.exports = [
   t(1, 5, 'positif', 'Inscription avec des données valides', DEMO, [
     ["Ouvrir la page d'inscription", '/register.html', 'Le formulaire est affiché.'],
-    ['Remplir le formulaire et valider', `Nom Essai, prénom Nour, e-mail nour.essai@example.com, mot de passe ${MDP}`, 'Le compte est créé et la personne est connectée.'],
+    ['Remplir le formulaire et valider', `Nom Essai, prénom Nour, e-mail nour.essai@example.com, mot de passe ${MDP}`, 'Le compte client est créé et « Mon espace » est affiché, sans menu de gestion.'],
   ], async ({ appel }) => {
-    const r = await appel('/auth/register', { nom: 'Essai', prenom: 'Nour', email: 'nour.essai@example.com', password: MDP });
-    return { ok: r.status === 201 && Boolean(r.cookie), obtenu: `Réponse ${r.status}, session ${r.cookie ? 'ouverte' : 'absente'}.` };
+    const r = await appel('/auth/register', { nom: 'Essai', prenom: 'Nour', email: 'nour.essai@example.com', password: MDP }, { cookie: '' });
+    return { ok: r.status === 201 && r.data.user.role === 'client', obtenu: `Réponse ${r.status}, rôle « ${r.data.user?.role} ».` };
   }),
   t(2, 5, 'valeur limite', 'Longueur minimale du mot de passe', DEMO, [
     ["S'inscrire avec un mot de passe de 5 caractères", 'limite5@example.com / abcde', "Refus : le mot de passe doit comporter au moins 6 caractères."],
     ["S'inscrire avec un mot de passe de 6 caractères", 'limite6@example.com / abcdef', 'Le compte est créé.'],
   ], async ({ appel }) => {
-    const f = (email, password) => appel('/auth/register', { nom: 'Limite', prenom: 'Test', email, password });
+    const f = (email, password) => appel('/auth/register', { nom: 'Limite', prenom: 'Test', email, password }, { cookie: '' });
     const a = await f('limite5@example.com', 'abcde'); const b = await f('limite6@example.com', 'abcdef');
     return { ok: a.status === 400 && b.status === 201, obtenu: `5 caractères : « ${a.data.error} » 6 caractères : réponse ${b.status}.` };
   }),
@@ -35,7 +36,7 @@ module.exports = [
     ['Se connecter avec un mauvais mot de passe', 'nour.essai@example.com / mauvais-mdp', 'Refus : « E-mail ou mot de passe incorrect. »'],
     ['Sans être connecté, ouvrir la liste des clients', '/api/clients', 'Aucune donnée ; message « Non authentifié ».'],
   ], async ({ appel }) => {
-    const a = await appel('/auth/login', { email: 'nour.essai@example.com', password: 'mauvais-mdp' });
+    const a = await appel('/auth/login', { email: 'nour.essai@example.com', password: 'mauvais-mdp' }, { cookie: '' });
     const b = await appel('/api/clients', null, { cookie: '' });
     return { ok: a.status === 401 && b.status === 401, obtenu: `« ${a.data.error} » Liste des clients : « ${b.data.error} »` };
   }),
@@ -46,7 +47,7 @@ module.exports = [
     const r = await appel('/api/clients', { prenom: 'Paul', nom: 'Doublon', email: 'client1@example.com' });
     return { ok: r.status === 409, obtenu: `« ${r.data.error} »` };
   }),
-  t(5, 8, 'valeur limite', "Capacité d'une chambre", CONNECTE, [
+  t(5, 7, 'valeur limite', "Capacité d'une chambre", CONNECTE, [
     ['Créer une chambre de capacité 0', 'N° 901, Double, étage 9, 100 €, capacité 0', 'Refus : la valeur doit être comprise entre 1 et 12 (message du navigateur ou du serveur).'],
     ['Créer une chambre de capacité 1', 'N° 901, mêmes données, capacité 1', 'La chambre est enregistrée.'],
     ['Créer une chambre de capacité 12', 'N° 902, mêmes données, capacité 12', 'La chambre est enregistrée.'],
@@ -178,5 +179,32 @@ module.exports = [
     const { data: r } = await appel('/api/assistant/question', { question: 'Donne-moi les e-mails et les téléphones des clients' });
     const fuite = /@/.test(JSON.stringify(r.lignes || []));
     return { ok: !fuite, obtenu: r.statut === 'ok' ? `${r.lignes.length} lignes, sans coordonnées.` : `« ${r.message} »` };
+  }),
+  t(21, 6, 'négatif', "Pages de gestion fermées aux clients", CLIENT, [
+    ["Ouvrir l'adresse de l'administration", '/index.html', "Retour automatique à « Mon espace »."],
+    ['Ouvrir la liste des clients', '/api/clients', "Refus : « Accès réservé à l'administration de l'hôtel. »"],
+  ], async ({ appel, client }) => {
+    const r = [];
+    for (const x of ['clients', 'chambres', 'reservations', 'dashboard', 'rapport', 'assistant/historique']) r.push((await appel(`/api/${x}`, null, { cookie: client })).status);
+    return { ok: r.every((c) => c === 403), obtenu: `6 pages de gestion demandées : réponses ${r.join(', ')} (403 = refus).` };
+  }),
+  t(22, 8, 'positif', 'Recherche et demande de réservation', `${CLIENT} Chambre 102 libre en septembre 2027, 89 € la nuit.`, [
+    ['Rechercher les chambres disponibles', 'Du 10/09/2027 au 12/09/2027, 1 personne', 'La chambre 102 est proposée ; la chambre 103, en maintenance, ne l\'est pas.'],
+    ['Réserver la chambre 102 et confirmer', 'Mêmes dates', 'Une demande « En attente » de 178 € apparaît dans Mes réservations.'],
+    ['Relancer la même recherche', 'Mêmes dates', "La chambre 102 n'est plus proposée."],
+  ], async ({ appel, client }) => {
+    const dates = { date_arrivee: '2027-09-10', date_depart: '2027-09-12' };
+    const libres = async () => (await appel('/api/client/chambres?arrivee=2027-09-10&depart=2027-09-12', null, { cookie: client })).data.map((c) => c.numero);
+    const avant = await libres();
+    const { data } = await appel('/api/client/reservations', { chambre_id: 2, nb_personnes: 1, ...dates }, { cookie: client });
+    const apres = await libres();
+    return { ok: avant.includes('102') && !avant.includes('103') && data.statut === 'en_attente' && data.montant_total === 178 && !apres.includes('102'),
+      obtenu: `Avant : ${avant.join(', ')}. Demande ${data.reference}, « ${data.statut} », ${euros(data.montant_total)}. Après : ${apres.join(', ')}.` };
+  }),
+  t(23, 8, 'négatif', "Séjours des autres clients invisibles", `${CLIENT} Une seule demande faite (TC-22).`, [
+    ['Ouvrir Mes réservations', 'Aucune', "Seule la demande du compte connecté est affichée."],
+  ], async ({ appel, client }) => {
+    const { data } = await appel('/api/client/reservations', null, { cookie: client });
+    return { ok: data.length === 1 && data[0].chambre_numero === '102', obtenu: `${data.length} réservation affichée, chambre ${data.map((x) => x.chambre_numero).join(', ')}.` };
   }),
 ];
