@@ -169,7 +169,10 @@ function toast(message, type) {
 
 async function api(path, { method = 'GET', body } = {}) {
   const opts = { method, headers: {} };
-  if (body !== undefined) {
+  if (body instanceof Blob) {
+    opts.headers['Content-Type'] = body.type;
+    opts.body = body;
+  } else if (body !== undefined) {
     opts.headers['Content-Type'] = 'application/json';
     opts.body = JSON.stringify(body);
   }
@@ -214,15 +217,34 @@ function setChrome() {
   btn.dataset.action = action;
   btn.hidden = state.view === 'dashboard' || state.view === 'assistant';
   const search = document.getElementById('global-search');
-  search?.closest('.search').toggleAttribute('hidden', state.view === 'assistant');
-  if (search && document.activeElement !== search) search.value = state.search;
+  search?.closest('.search').toggleAttribute('hidden', ['assistant', 'rapport'].includes(state.view));
+  if (search && search.value !== state.search) search.value = state.search;
   document.querySelectorAll('.nav-btn').forEach((el) => {
     el.classList.toggle('active', el.dataset.view === state.view);
   });
 }
 
+const VIEWS = ['dashboard', 'reservations', 'clients', 'chambres', 'rapport', 'assistant'];
+
+/** La page courante est dans l'adresse (#reservations) : elle survit au rafraîchissement et au bouton Retour. */
+function viewFromUrl() {
+  const view = window.location.hash.slice(1);
+  return VIEWS.includes(view) ? view : 'dashboard';
+}
+
+function goTo(view) {
+  if (viewFromUrl() === view) navigate(view);
+  else window.location.hash = view; // déclenche hashchange, qui affiche la page
+}
+
+/** Les derniers ajouts d'abord. */
+function newestFirst(rows) {
+  return rows.sort((a, b) => b.id - a.id);
+}
+
 async function navigate(view) {
   const ticket = ++seq;
+  if (view !== state.view) state.search = ''; // une recherche ne concerne que sa page
   state.view = view;
   setChrome();
   const root = document.getElementById('view');
@@ -244,18 +266,18 @@ async function navigate(view) {
       ]);
       if (ticket !== seq) return;
       state.dashboard = data;
-      state.reservations = reservations;
+      state.reservations = newestFirst(reservations);
       renderDashboard();
     } else if (view === 'reservations') {
-      state.reservations = await api('/api/reservations');
+      state.reservations = newestFirst(await api('/api/reservations'));
       if (ticket !== seq) return;
       renderReservations();
     } else if (view === 'clients') {
-      state.clients = await api('/api/clients');
+      state.clients = newestFirst(await api('/api/clients'));
       if (ticket !== seq) return;
       renderClients();
     } else if (view === 'chambres') {
-      state.chambres = await api('/api/chambres');
+      state.chambres = newestFirst(await api('/api/chambres'));
       if (ticket !== seq) return;
       renderRooms();
     }
@@ -549,19 +571,25 @@ function roomCard(room) {
   else if (room.occupant) cls = 'occupee';
   const tags = String(room.equipements || '').split(',').map((tag) => tag.trim()).filter(Boolean);
   return `<article class="room-card ${cls}">
+    <div class="photo-cadre"><img class="room-photo" src="${esc(room.photo)}" alt="${room.photo_ajoutee ? `Photo de la chambre ${esc(room.numero)}` : `Exemple de chambre ${esc(room.type)}`}" loading="lazy" />
+        ${room.photo_ajoutee ? '' : '<span class="photo-note">Photo d\'illustration</span>'}</div>
     <div class="room-top">
       <div>
         <p class="room-no">${esc(room.numero)}</p>
-        <p class="room-type">${esc(room.type)} · étage ${room.etage}</p>
       </div>
       <div class="room-side">
-        <div class="price">${money(room.prix_nuit)} <span class="muted">/ nuit</span></div>
         <span class="badge ${cls}">${room.statut === 'maintenance' ? 'Maintenance' : room.occupant ? 'Occupée' : 'Libre'}</span>
       </div>
     </div>
-    <p>${esc(room.description || '')}</p>
+    <dl class="room-details">
+          <div><dt>Type</dt><dd>${esc(room.type)}</dd></div>
+          <div><dt>Prix par nuit</dt><dd>${money(room.prix_nuit)}</dd></div>
+          <div><dt>Capacité</dt><dd>${room.capacite} ${room.capacite > 1 ? 'personnes' : 'personne'}</dd></div>
+          <div><dt>Étage</dt><dd>${room.etage}</dd></div>
+        </dl>
+    ${room.description ? `<p>${esc(room.description)}</p>` : ''}
     ${room.occupant ? `<p class="muted">En ce moment : ${esc(room.occupant)}</p>` : ''}
-    <p class="muted">${room.capacite} pers. · ${room.nb_reservations > 1 ? `${room.nb_reservations} séjours` : room.nb_reservations === 1 ? '1 séjour' : 'Aucun séjour'}</p>
+    <p class="muted">${room.nb_reservations > 1 ? `${room.nb_reservations} séjours` : room.nb_reservations === 1 ? '1 séjour' : 'Aucun séjour'}</p>
     ${tags.length ? `<div class="tags">${tags.map((tag) => `<span>${esc(tag)}</span>`).join('')}</div>` : ''}
     <div class="card-actions">
       ${iconEdit('edit-room', room.id)}
@@ -824,6 +852,27 @@ function modalFrame(title, formHtml) {
     ${formHtml}`;
 }
 
+/** Réduit l'image dans le navigateur ; la conversion retire aussi les données GPS d'une photo de téléphone. */
+async function photoReduite(fichier) {
+  let image;
+  try {
+    image = await createImageBitmap(fichier);
+  } catch {
+    throw new Error("Cette image n'est pas lisible. Choisissez un fichier JPEG, PNG ou WebP.");
+  }
+  const echelle = Math.min(1, 1200 / Math.max(image.width, image.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(image.width * echelle));
+  canvas.height = Math.max(1, Math.round(image.height * echelle));
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+  return new Promise((ok, ko) => {
+    canvas.toBlob((blob) => (blob ? ok(blob) : ko(new Error('Conversion de la photo impossible.'))), 'image/jpeg', 0.82);
+  });
+}
+
 function linkedStays(rows, mode) {
   if (!rows) return '';
   const items = rows.length
@@ -877,6 +926,11 @@ async function openRoom(id) {
           </select>`)}
           ${field('description', 'Description', `<textarea name="description">${esc(row?.description || '')}</textarea>`, true)}
           ${field('equipements', 'Équipements', `<input name="equipements" value="${esc(row?.equipements || '')}" placeholder="Wi-Fi, climatisation, coffre" />`, true)}
+          <div class="field full photo-field">
+            <img class="room-photo" id="photo-apercu" src="${esc(row?.photo || '/img/chambres/simple.jpg')}" alt="Aperçu de la photo" />
+            <label class="field"><span>Photo (JPEG, PNG ou WebP)</span><input name="photo" type="file" accept="image/jpeg,image/png,image/webp" /></label>
+            ${row?.photo_ajoutee ? '<label class="photo-retirer"><input name="photo_retirer" type="checkbox" value="1" /> Retirer la photo actuelle</label>' : ''}
+          </div>
           ${row ? linkedStays(row.sejours, 'room') : ''}
         </div>
         <div class="modal-foot">
@@ -998,8 +1052,15 @@ async function saveRoom(form) {
     numero: data.numero, type: data.type, etage: data.etage, capacite: data.capacite,
     prix_nuit: data.prix_nuit, statut: data.statut, description: data.description, equipements: data.equipements,
   };
-  if (data.row_id) await api(`/api/chambres/${data.row_id}`, { method: 'PUT', body });
-  else await api('/api/chambres', { method: 'POST', body });
+  const photo = data.photo?.size ? await photoReduite(data.photo) : null;
+  let id = data.row_id;
+  if (id) await api(`/api/chambres/${id}`, { method: 'PUT', body });
+  else {
+    id = (await api('/api/chambres', { method: 'POST', body })).id;
+    form.row_id.value = id; // si la photo échoue, un nouvel envoi ne recrée pas la chambre
+  }
+  if (photo) await api(`/api/chambres/${id}/photo`, { method: 'PUT', body: photo });
+  else if (data.photo_retirer) await api(`/api/chambres/${id}/photo`, { method: 'DELETE' });
 }
 
 async function saveReservation(form) {
@@ -1032,7 +1093,7 @@ async function removeEntity(kind, id, message) {
 document.addEventListener('click', (event) => {
   const go = event.target.closest('[data-view]');
   if (go) {
-    navigate(go.dataset.view);
+    goTo(go.dataset.view);
     return;
   }
   const btn = event.target.closest('[data-action]');
@@ -1128,6 +1189,16 @@ document.addEventListener('change', async (event) => {
     }
     return;
   }
+  if (event.target.name === 'photo') {
+    const fichier = event.target.files[0];
+    const apercu = document.getElementById('photo-apercu');
+    if (fichier) {
+      const url = URL.createObjectURL(fichier);
+      apercu.onload = () => URL.revokeObjectURL(url);
+      apercu.src = url;
+    }
+    return;
+  }
   const form = event.target.form;
   if (!form || form.dataset.form !== 'reservation') return;
   if (event.target.name === 'date_arrivee' || event.target.name === 'date_depart') {
@@ -1141,7 +1212,12 @@ document.addEventListener('change', async (event) => {
   }
 });
 
-navigate('dashboard');
+window.addEventListener('hashchange', () => {
+  const modal = document.getElementById('modal');
+  if (modal.open) modal.close();
+  navigate(viewFromUrl());
+});
+navigate(viewFromUrl());
 
 async function handleLogout() {
   try {

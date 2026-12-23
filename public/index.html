@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/css/styles.css?v=5" />
+  <link rel="stylesheet" href="/css/styles.css?v=10" />
 </head>
 <body>
   <div class="app">
@@ -79,6 +79,10 @@
           window.location.replace('/login.html');
           return;
         }
+        if (data.user.role !== 'admin') {
+          window.location.replace('/client.html');
+          return;
+        }
         // Injecte le nom de l'utilisateur dans le profil
         const strong = document.querySelector('.profile strong');
         const small  = document.querySelector('.profile small');
@@ -87,7 +91,7 @@
 
         // Charge l'app principale
         const script = document.createElement('script');
-        script.src = '/js/app.js?v=5';
+        script.src = '/js/app.js?v=9';
         document.body.appendChild(script);
       } catch {
         window.location.replace('/login.html');

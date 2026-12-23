@@ -9,6 +9,7 @@ const os = require('os');
 const path = require('path');
 const { spawn } = require('child_process');
 const { generer, ecrireBase } = require('../scripts/donnees-synthetiques');
+const { nommerAdmin } = require('../scripts/admin');
 const { todayISO } = require('../server/dates');
 
 const dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'solenne-api-'));
@@ -57,6 +58,7 @@ test.before(async () => {
   });
   const ins = await appel('/auth/register', { nom: 'Test', prenom: 'Compte', email: 'test@example.com', password: 'motdepasse-test' });
   cookie = ins.cookie.split(';')[0];
+  assert.ok(nommerAdmin(fichier, 'test@example.com'));
 });
 
 test.after(async () => {

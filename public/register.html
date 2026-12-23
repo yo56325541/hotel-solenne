@@ -115,7 +115,7 @@
   <div class="card">
     <div class="logo">S<span>olenne</span></div>
     <h1 class="card-title">Créer un compte</h1>
-    <p class="card-sub">Accédez au tableau de bord de l'Hôtel Solenne</p>
+    <p class="card-sub">Réservez votre chambre et suivez vos séjours à l'Hôtel Solenne</p>
 
     <div class="error-box" id="error-box"></div>
 
@@ -160,7 +160,7 @@
   <script>
     // Si déjà connecté, aller directement à l'app
     fetch('/auth/me').then(r => r.json()).then(data => {
-      if (data.authenticated) window.location.replace('/index.html');
+      if (data.authenticated) window.location.replace(data.user.role === 'admin' ? '/index.html' : '/client.html');
     }).catch(() => {});
 
     const form      = document.getElementById('register-form');
@@ -231,7 +231,7 @@
           btn.textContent = 'Créer mon compte';
           return;
         }
-        window.location.replace('/index.html');
+        window.location.replace(data.user.role === 'admin' ? '/index.html' : '/client.html');
       } catch {
         showError('Serveur injoignable. Vérifiez votre connexion.');
         btn.disabled = false;

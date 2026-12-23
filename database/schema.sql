@@ -145,3 +145,10 @@ CREATE TABLE IF NOT EXISTS questions_ia (
 );
 
 CREATE INDEX IF NOT EXISTS idx_questions_user ON questions_ia (user_id, id);
+
+-- Photo d'une chambre (JPEG). Table séparée : les listes de chambres ne chargent pas les images.
+CREATE TABLE IF NOT EXISTS photos_chambres (
+  chambre_id INTEGER PRIMARY KEY REFERENCES chambres(id) ON DELETE CASCADE,
+  contenu BLOB NOT NULL,
+  version INTEGER NOT NULL
+);

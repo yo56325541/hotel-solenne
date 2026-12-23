@@ -128,7 +128,7 @@
   <div class="card">
     <div class="logo">S<span>olenne</span></div>
     <h1 class="card-title">Connexion</h1>
-    <p class="card-sub">Accédez à votre tableau de bord hôtelier</p>
+    <p class="card-sub">Accédez à votre espace</p>
 
     <div class="error-box" id="error-box"></div>
 
@@ -156,7 +156,7 @@
   <script>
     // Si déjà connecté, aller directement à l'app
     fetch('/auth/me').then(r => r.json()).then(data => {
-      if (data.authenticated) window.location.replace('/index.html');
+      if (data.authenticated) window.location.replace(data.user.role === 'admin' ? '/index.html' : '/client.html');
     }).catch(() => {});
 
     const form   = document.getElementById('login-form');
@@ -195,7 +195,7 @@
           btn.textContent = 'Se connecter';
           return;
         }
-        window.location.replace('/index.html');
+        window.location.replace(data.user.role === 'admin' ? '/index.html' : '/client.html');
       } catch {
         showError('Serveur injoignable. Vérifiez votre connexion.');
         btn.disabled = false;

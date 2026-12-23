@@ -14,25 +14,49 @@ function initUsers() {
       prenom TEXT NOT NULL,
       email TEXT NOT NULL UNIQUE,
       password_hash TEXT NOT NULL,
-      role TEXT NOT NULL DEFAULT 'admin',
+      role TEXT NOT NULL DEFAULT 'client',
+      client_id INTEGER REFERENCES clients(id),
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     )
   `);
+  // Bases créées avant l'espace client : les comptes existants gardent leur rôle.
+  const colonnes = db.prepare('PRAGMA table_info(users)').all().map((c) => c.name);
+  if (!colonnes.includes('client_id')) {
+    db.exec('ALTER TABLE users ADD COLUMN client_id INTEGER REFERENCES clients(id)');
+  }
+  db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_client ON users (client_id)');
+}
+
+/** Le compte est relu à chaque requête : un changement de rôle s'applique immédiatement. */
+function compteConnecte(req) {
+  if (!req.session || !req.session.userId) return null;
+  return db.prepare('SELECT id, nom, prenom, email, role, client_id FROM users WHERE id = ?').get(req.session.userId) || null;
 }
 
 /**
- * Middleware : redirige vers /login.html si la session n'est pas authentifiée.
+ * Middleware : refuse la requête si la session n'est pas authentifiée.
  */
 function requireAuth(req, res, next) {
-  if (req.session && req.session.userId) return next();
+  req.user = compteConnecte(req);
+  if (req.user) return next();
   return res.status(401).json({ error: 'Non authentifié. Veuillez vous connecter.', redirect: '/login.html' });
+}
+
+function requireAdmin(req, res, next) {
+  if (req.user.role === 'admin') return next();
+  return res.status(403).json({ error: "Accès réservé à l'administration de l'hôtel." });
+}
+
+function requireClient(req, res, next) {
+  if (req.user.role === 'client' && req.user.client_id) return next();
+  return res.status(403).json({ error: 'Accès réservé aux clients.' });
 }
 
 /**
  * Enregistre les routes d'authentification sur l'app Express.
  */
 function registerAuthRoutes(app) {
-  // Inscription
+  // Inscription : crée toujours un client, jamais un administrateur
   app.post('/auth/register', async (req, res) => {
     try {
       const nom    = String(req.body.nom    || '').trim().slice(0, 80);
@@ -47,19 +71,31 @@ function registerAuthRoutes(app) {
       const exists = db.prepare('SELECT id FROM users WHERE email = ?').get(email);
       if (exists) return res.status(409).json({ error: 'Cet e-mail est déjà utilisé.' });
 
-      const hash = await bcrypt.hash(pwd, 10);
-      const info = db.prepare(
-        'INSERT INTO users (nom, prenom, email, password_hash) VALUES (?, ?, ?, ?)'
-      ).run(nom, prenom, email, hash);
+      // L'adresse n'est pas vérifiée : rattacher une fiche existante donnerait à n'importe qui les séjours d'un autre.
+      if (db.prepare('SELECT id FROM clients WHERE lower(email) = ?').get(email)) {
+        return res.status(409).json({ error: "Cet e-mail est déjà enregistré par l'hôtel. Contactez la réception." });
+      }
 
-      const user = db.prepare('SELECT id, nom, prenom, email, role FROM users WHERE id = ?').get(Number(info.lastInsertRowid));
+      const hash = await bcrypt.hash(pwd, 10);
+      let userId;
+      db.exec('BEGIN');
+      try {
+        const fiche = db.prepare('INSERT INTO clients (nom, prenom, email) VALUES (?, ?, ?)').run(nom, prenom, email);
+        userId = Number(db.prepare(
+          "INSERT INTO users (nom, prenom, email, password_hash, role, client_id) VALUES (?, ?, ?, ?, 'client', ?)"
+        ).run(nom, prenom, email, hash, fiche.lastInsertRowid).lastInsertRowid);
+        db.exec('COMMIT');
+      } catch (err) {
+        db.exec('ROLLBACK');
+        throw err;
+      }
+
+      const user = db.prepare('SELECT id, nom, prenom, email, role FROM users WHERE id = ?').get(userId);
       req.session.userId   = user.id;
-      req.session.userNom  = user.prenom + ' ' + user.nom;
-      req.session.userRole = user.role;
       res.status(201).json({ ok: true, user: { id: user.id, nom: user.nom, prenom: user.prenom, email: user.email, role: user.role } });
     } catch (err) {
       const msg = String(err && err.message ? err.message : err);
-      if (msg.includes('UNIQUE') && msg.includes('users.email')) {
+      if (msg.includes('UNIQUE') && msg.includes('.email')) {
         return res.status(409).json({ error: 'Cet e-mail est déjà utilisé.' });
       }
       console.error(err);
@@ -82,8 +118,6 @@ function registerAuthRoutes(app) {
       if (!ok) return res.status(401).json({ error: 'E-mail ou mot de passe incorrect.' });
 
       req.session.userId   = user.id;
-      req.session.userNom  = user.prenom + ' ' + user.nom;
-      req.session.userRole = user.role;
       res.json({ ok: true, user: { id: user.id, nom: user.nom, prenom: user.prenom, email: user.email, role: user.role } });
     } catch (err) {
       console.error(err);
@@ -100,18 +134,17 @@ function registerAuthRoutes(app) {
 
   // Statut de la session (utilisé par le front pour vérifier si connecté)
   app.get('/auth/me', (req, res) => {
-    if (!req.session || !req.session.userId) {
-      return res.status(401).json({ authenticated: false });
-    }
+    const user = compteConnecte(req);
+    if (!user) return res.status(401).json({ authenticated: false });
     res.json({
       authenticated: true,
       user: {
-        id:     req.session.userId,
-        nom:    req.session.userNom,
-        role:   req.session.userRole,
+        id:     user.id,
+        nom:    `${user.prenom} ${user.nom}`,
+        role:   user.role,
       },
     });
   });
 }
 
-module.exports = { initUsers, requireAuth, registerAuthRoutes };
+module.exports = { initUsers, requireAuth, requireAdmin, requireClient, registerAuthRoutes };

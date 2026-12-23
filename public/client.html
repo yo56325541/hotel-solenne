@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mon espace — Hôtel Solenne</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/styles.css?v=10" />
+</head>
+<body>
+  <header class="client-bar">
+    <div class="logo">S<span>olenne</span></div>
+    <span id="client-nom"></span>
+    <button type="button" class="btn ghost small" id="logout">Se déconnecter</button>
+  </header>
+  <main class="client-main">
+    <section>
+      <h1>Chambres disponibles</h1>
+      <form id="recherche" class="filters client-search">
+        <label class="field"><span>Arrivée</span><input type="date" name="arrivee" required /></label>
+        <label class="field"><span>Départ</span><input type="date" name="depart" required /></label>
+        <label class="field"><span>Personnes</span><input type="number" name="personnes" min="1" max="12" value="1" required /></label>
+        <button type="submit" class="btn primary">Rechercher</button>
+      </form>
+      <p class="client-error" id="erreur" role="alert" hidden></p>
+      <div id="chambres" aria-live="polite"></div>
+    </section>
+    <section>
+      <h2>Mes réservations</h2>
+      <div class="panel" id="reservations"></div>
+    </section>
+  </main>
+  <div id="toasts" aria-live="polite"></div>
+  <script src="/js/client.js?v=4"></script>
+</body>
+</html>

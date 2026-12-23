@@ -12,8 +12,10 @@ const express = require('express');
 const session = require('express-session');
 const { db, dbFile, init, syncStatuses } = require('./db');
 const { buildReport } = require('./report');
-const { initUsers, requireAuth, registerAuthRoutes } = require('./auth');
+const { initUsers, requireAuth, requireAdmin, requireClient, registerAuthRoutes } = require('./auth');
 const { registerAssistantRoutes } = require('./assistant/routes');
+const { registerClientRoutes } = require('./client');
+const { avecPhotos, registerTypesPublics, registerPhotoLecture, registerPhotoGestion } = require('./photos');
 const {
   todayISO,
   addDays,
@@ -41,12 +43,21 @@ app.use(session({
 
 // Routes d'authentification (publiques)
 registerAuthRoutes(app);
+registerTypesPublics(app, { route });
 
 // Toutes les routes /api nécessitent une session valide
 app.use('/api', requireAuth, (req, res, next) => {
   syncStatuses();
   next();
 });
+
+// Un client n'atteint que /api/client et les photos. Toute autre route, présente ou future, est réservée aux administrateurs.
+registerPhotoLecture(app, { route, fail, asId });
+app.use('/api/client', requireClient);
+registerClientRoutes(app, { route, fail, asId, readReservation, validateReservation, creerReservation });
+app.use('/api/client', (req, res) => fail(res, 404, 'Ressource introuvable.'));
+app.use('/api', requireAdmin);
+registerPhotoGestion(app, { route, fail, asId });
 
 const STATUTS = new Set(['en_attente', 'confirmee', 'terminee', 'annulee']);
 const STATUTS_CHAMBRE = new Set(['disponible', 'maintenance']);
@@ -116,7 +127,7 @@ function sejoursLies(column, id) {
            chambre_numero, client_nom
     FROM vue_sejours
     WHERE ${column} = ?
-    ORDER BY date_arrivee DESC
+    ORDER BY id DESC
   `).all(id);
 }
 
@@ -177,6 +188,8 @@ app.delete('/api/clients/:id', route((req, res) => {
   if (used > 0) {
     return fail(res, 409, 'Ce client a des réservations. Supprimez-les avant de retirer la fiche.');
   }
+  db.prepare("DELETE FROM users WHERE client_id = ? AND role = 'client'").run(id);
+  db.prepare('UPDATE users SET client_id = NULL WHERE client_id = ?').run(id);
   db.prepare('DELETE FROM clients WHERE id = ?').run(id);
   res.json({ ok: true });
 }));
@@ -206,7 +219,7 @@ app.get('/api/chambres', route((req, res) => {
   const excludeId = exclude ? asId(exclude) : null;
   if (exclude && !excludeId) return fail(res, 400, 'Réservation à exclure invalide.');
 
-  res.json(rooms.map((room) => {
+  res.json(avecPhotos(rooms).map((room) => {
     let conflit = null;
     let libre = room.statut === 'disponible';
     if (room.statut === 'maintenance') {
@@ -227,7 +240,7 @@ app.get('/api/chambres/:id', route((req, res) => {
   const id = asId(req.params.id);
   const room = id && db.prepare('SELECT * FROM chambres WHERE id = ?').get(id);
   if (!room) return fail(res, 404, 'Chambre introuvable.');
-  res.json({ ...room, sejours: sejoursLies('chambre_id', id) });
+  res.json({ ...avecPhotos([room])[0], sejours: sejoursLies('chambre_id', id) });
 }));
 
 app.post('/api/chambres', route((req, res) => {
@@ -306,6 +319,11 @@ app.post('/api/reservations', route((req, res) => {
   if (payload.error) return fail(res, 400, payload.error);
   const check = validateReservation(payload, null);
   if (check.error) return fail(res, check.status, check.error);
+  res.status(201).json(db.prepare('SELECT * FROM vue_sejours WHERE id = ?').get(creerReservation(payload, check)));
+}));
+
+/** Enregistre un séjour déjà validé et renvoie son identifiant. */
+function creerReservation(payload, check) {
   const year = todayISO().slice(0, 4);
   const next = Number(db.prepare('SELECT COALESCE(MAX(id), 0) AS n FROM reservations').get().n) + 1;
   const reference = `RES-${year}-${String(next).padStart(4, '0')}`;
@@ -318,8 +336,8 @@ app.post('/api/reservations', route((req, res) => {
     reference, payload.client_id, payload.chambre_id, payload.date_arrivee, payload.date_depart,
     payload.nb_personnes, payload.statut, check.prix_nuit, check.montant_total, payload.notes
   );
-  res.status(201).json(db.prepare('SELECT * FROM vue_sejours WHERE id = ?').get(Number(info.lastInsertRowid)));
-}));
+  return Number(info.lastInsertRowid);
+}
 
 app.put('/api/reservations/:id', route((req, res) => {
   const id = asId(req.params.id);
@@ -552,6 +570,7 @@ app.use((err, req, res, next) => {
   if (err.type === 'entity.parse.failed' || err instanceof SyntaxError) {
     return fail(res, 400, 'JSON invalide.');
   }
+  if (err.type === 'entity.too.large') return fail(res, 413, 'Envoi trop volumineux.');
   console.error(err);
   return fail(res, 500, 'Erreur interne du serveur.');
 });

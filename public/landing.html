@@ -176,6 +176,8 @@
     .feat-icon.green  { background: #e8f8ee; color: #1f9d55; }
     .feat-icon.red    { background: #ffecee; color: #ef4d5d; }
     .feat-icon.teal   { background: #e3faf5; color: #0d9488; }
+    .type-photo { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 12px; margin-bottom: 16px; }
+    .type-prix { font-size: 20px !important; font-weight: 800 !important; color: inherit !important; margin-top: 8px; }
     .feat-card h3 { font-size: 18px; font-weight: 800; margin-bottom: 8px; }
     .feat-card p { color: var(--muted); line-height: 1.6; font-size: 14px; font-weight: 600; }
 
@@ -241,22 +243,29 @@
   <main>
     <!-- Hero -->
     <section class="hero">
-      <div class="hero-badge"><span></span>Plateforme de gestion hôtelière</div>
+      <div class="hero-badge"><span></span>Hôtel Solenne, Lyon</div>
       <h1 class="hero-title">
-        Gérez votre hôtel<br/>avec <em>simplicité</em>
+        Réservez votre chambre<br/>avec <em>simplicité</em>
       </h1>
       <p class="hero-sub">
-        Clients, chambres, réservations et rapports d'occupation — tout en un seul endroit, en temps réel.
+        Consultez les chambres disponibles et suivez vos réservations depuis votre espace client.
       </p>
       <div class="hero-actions">
-        <a href="/register.html" class="btn-hero">Commencer gratuitement</a>
+        <a href="/register.html" class="btn-hero">Créer mon compte client</a>
         <a href="/login.html" class="btn-hero-ghost">Se connecter</a>
       </div>
     </section>
 
+    <!-- Chambres -->
+    <section class="features" id="nos-chambres" hidden>
+      <p class="section-label">Nos chambres</p>
+      <h2 class="section-title">Types de chambres et prix</h2>
+      <div class="cards-grid" id="types-chambres"></div>
+    </section>
+
     <!-- Features -->
     <section class="features">
-      <p class="section-label">Fonctionnalités</p>
+      <p class="section-label">Pour l'équipe de l'hôtel</p>
       <h2 class="section-title">Tout ce dont vous avez besoin</h2>
       <div class="cards-grid">
 
@@ -335,9 +344,9 @@
 
     <!-- CTA -->
     <section class="cta-section">
-      <h2>Prêt à démarrer ?</h2>
-      <p>Créez votre compte en quelques secondes et accédez au tableau de bord immédiatement.</p>
-      <a href="/register.html" class="btn-hero">Créer un compte gratuit</a>
+      <h2>Prêt à réserver ?</h2>
+      <p>Créez votre compte en quelques secondes et consultez les chambres disponibles.</p>
+      <a href="/register.html" class="btn-hero">Créer mon compte client</a>
     </section>
   </main>
 
@@ -346,9 +355,31 @@
   </footer>
 
   <script>
+    // Types de chambres et prix, lus dans la base
+    fetch('/types-chambres').then(r => r.json()).then(types => {
+      const prix = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
+      const element = (balise, texte, classe) => {
+        const el = document.createElement(balise);
+        el.textContent = texte;
+        if (classe) el.className = classe;
+        return el;
+      };
+      document.getElementById('types-chambres').append(...types.map(t => {
+        const carte = element('div', '', 'feat-card');
+        const photo = element('img', '', 'type-photo');
+        photo.src = t.photo;
+        photo.alt = `Exemple de chambre ${t.type}`;
+        carte.append(photo, element('h3', t.type),
+          element('p', `Jusqu'à ${t.capacite_max} personne${t.capacite_max > 1 ? 's' : ''}`),
+          element('p', `À partir de ${prix.format(t.prix_min)} / nuit`, 'type-prix'));
+        return carte;
+      }));
+      document.getElementById('nos-chambres').hidden = !types.length;
+    }).catch(() => {});
+
     // Si déjà connecté, rediriger vers l'app
     fetch('/auth/me').then(r => r.json()).then(data => {
-      if (data.authenticated) window.location.replace('/index.html');
+      if (data.authenticated) window.location.replace(data.user.role === 'admin' ? '/index.html' : '/client.html');
     }).catch(() => {});
   </script>
 </body>
