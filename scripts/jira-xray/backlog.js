@@ -1,7 +1,7 @@
 'use strict';
 
 const EPICS = [
-  { id: 1, titre: 'Comptes et accès', but: "Réserver l'accès aux données de l'hôtel au personnel identifié." },
+  { id: 1, titre: 'Comptes et accès', but: "Donner à chaque client son espace et réserver la gestion aux administrateurs." },
   { id: 2, titre: 'Clients et chambres', but: 'Tenir à jour les fiches des clients et le parc de chambres.' },
   { id: 3, titre: 'Réservations', but: 'Enregistrer des séjours sans erreur de montant ni double réservation.' },
   { id: 4, titre: 'Pilotage et assistant IA', but: "Suivre l'activité et interroger les données en français, sans risque pour la base." },
@@ -21,10 +21,11 @@ const STORIES = [
   s(7, 2, 1, 5, 'Medium', 'Nécessaire aux réservations, mais ces fiches changent peu.', 'Gérer les clients et les chambres',
     "En tant que réceptionniste, je veux gérer les fiches des clients et des chambres afin de travailler avec des informations exactes.",
     ["Given un client existant, When je crée une autre fiche avec le même e-mail, Then la création est refusée.",
-      "Given le formulaire de chambre, When la capacité est hors des bornes 1 à 12, Then l'enregistrement est refusé."]),
+      "Given le formulaire de chambre, When la capacité est hors des bornes 1 à 12, Then l'enregistrement est refusé.",
+      "Given une chambre existante, When un administrateur lui ajoute une photo, Then les clients voient cette photo."]),
   s(8, 3, 2, 5, 'High', 'Évolution qui évite un appel à la réception pour chaque demande.', "Réserver depuis l'espace client",
     "En tant que client, je veux voir les chambres disponibles et mes réservations afin de demander un séjour sans appeler l'hôtel.",
-    ["Given des dates choisies, When je lance la recherche, Then seules les chambres libres sont affichées.",
+    ["Given des dates choisies, When je lance la recherche, Then seules les chambres libres sont affichées, avec leur type, leur prix et leur capacité.",
       "Given une chambre disponible, When je la réserve, Then une demande « En attente » apparaît dans mes réservations.",
       "Given d'autres clients ont des séjours, When j'ouvre mon espace, Then je ne vois que les miens."]),
   s(9, 2, 1, 3, 'High', 'Première question posée par un client au téléphone.', 'Voir les chambres libres sur des dates',

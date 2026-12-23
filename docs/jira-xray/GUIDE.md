@@ -26,6 +26,18 @@ Fichier produit par `npm run jira:xray`, exécution du 23 décembre 2026. Les cl
 
 L'état découle des tests ci-dessous : une Story dont un test échoue n'est pas terminée.
 
+### Si l'ancien backlog est déjà dans Jira
+
+N'importez pas le fichier une deuxième fois : cela créerait des doublons. Modifiez ces éléments, avec les textes de [backlog-jira.csv](backlog-jira.csv).
+
+| Élément | Changement |
+|---|---|
+| Epic « Comptes et accès » | Description |
+| SOL-5 à SOL-8 | Titre, description, critères, priorité, points et étiquette de Sprint ; SOL-7 regroupe désormais les clients et les chambres |
+| SOL-8 | Epic « Réservations », Sprint 2 |
+| Sprint 2 | Sprint Goal ci-dessous |
+| Xray | Ajouter TC-21 à TC-25 ; mettre à jour TC-01 et le lien de TC-05, qui teste SOL-7 |
+
 ### Definition of Done (à copier dans la description du projet)
 
 - Tous les critères d'acceptation sont vérifiés.
@@ -46,7 +58,7 @@ Filtrez le backlog par étiquette, puis glissez les Stories dans le Sprint. Dép
 1. Ouvrez le **Test Case Importer** de Xray et choisissez [tests-xray.csv](tests-xray.csv), séparateur virgule, encodage UTF-8.
 2. Associez `Test ID` à l'identifiant du test, `Action`, `Data` et `Expected Result` aux étapes, et `Story` au lien « tests » vers la Story. Un test à plusieurs étapes occupe plusieurs lignes avec le même `Test ID`.
 3. Essayez d'abord avec les lignes de TC-01 et TC-02 seulement. La documentation de Xray n'a pas pu être consultée pendant la préparation : les libellés peuvent différer selon votre version. Si le lien vers la Story n'est pas proposé, ajoutez-le depuis chaque test.
-4. Créez un **Test Plan** « Validation Hôtel Solenne » avec les 23 tests.
+4. Créez un **Test Plan** « Validation Hôtel Solenne » avec les 25 tests.
 5. Depuis ce plan, créez les deux **Test Executions** ci-dessous, exécutez les tests et saisissez le résultat obtenu.
 6. Ouvrez la couverture des Stories (Test Coverage) pour la présentation.
 
@@ -54,7 +66,7 @@ Filtrez le backlog par étiquette, puis glissez les Stories dans le Sprint. Dép
 
 Ces résultats viennent d'une exécution réelle de l'application sur des données fictives. Le script envoie les demandes directement au serveur ; TC-14 évalue la fonction d'affichage du tableau de bord. **Refaites les tests à l'écran** avant de les enregistrer dans Xray : le résultat obtenu doit être votre observation. Démarrage : `npm run demo -- --reset`.
 
-### Test Execution 1 : Sprint 1 (12 PASS, 0 FAIL)
+### Test Execution 1 : Sprint 1 (13 PASS, 0 FAIL)
 
 | Test | Story | Résultat | Résultat obtenu |
 |---|---|---|---|
@@ -70,8 +82,9 @@ Ces résultats viennent d'une exécution réelle de l'application sur des donné
 | TC-10 Arrivée le jour du départ d'un autre séjour | SOL-11 | PASS | Réservation RES-2026-0348 créée. |
 | TC-11 Capacité maximale d'une chambre | SOL-11 | PASS | 2 personnes : réponse 201. 3 personnes : « Cette chambre accueille 2 personnes au maximum. » |
 | TC-21 Pages de gestion fermées aux clients | SOL-6 | PASS | 6 pages de gestion demandées : réponses 403, 403, 403, 403, 403, 403 (403 = refus). |
+| TC-24 Photo d'une chambre visible par les clients | SOL-7 | PASS | Envoi : réponse 200. Photo ajoutée visible par le client : avant non, après oui. |
 
-### Test Execution 2 : Sprint 2 (11 PASS, 0 FAIL)
+### Test Execution 2 : Sprint 2 (12 PASS, 0 FAIL)
 
 | Test | Story | Résultat | Résultat obtenu |
 |---|---|---|---|
@@ -86,6 +99,7 @@ Ces résultats viennent d'une exécution réelle de l'application sur des donné
 | TC-20 Demande de coordonnées de clients | SOL-16 | PASS | « Je ne peux répondre qu'à des questions de consultation sur les chambres, les réservations et le chiffre d'affaires. » |
 | TC-22 Recherche et demande de réservation | SOL-8 | PASS | Avant : 101, 102, 201, 202, 203, 301, 302, 401, 901, 902. Demande RES-2026-0353, « en_attente », 178 €. Après : 101, 201, 202, 203, 301, 302, 401, 901, 902. |
 | TC-23 Séjours des autres clients invisibles | SOL-8 | PASS | 1 réservation affichée, chambre 102. |
+| TC-25 Type et prix affichés pour chaque chambre | SOL-8 | PASS | Chambre 202 : Double, 139 €, 2 personnes, étage 2. |
 
 ### Échec constaté puis corrigé
 
@@ -99,8 +113,8 @@ Le même essai à l'écran a montré que les messages d'erreur s'affichaient der
 |---|---|---|---|
 | SOL-5 Créer un compte client | 2 | TC-01, TC-02 | 2 PASS, 0 FAIL |
 | SOL-6 Se connecter et protéger les données | 3 | TC-03, TC-21 | 2 PASS, 0 FAIL |
-| SOL-7 Gérer les clients et les chambres | 2 | TC-04, TC-05 | 2 PASS, 0 FAIL |
-| SOL-8 Réserver depuis l'espace client | 3 | TC-22, TC-23 | 2 PASS, 0 FAIL |
+| SOL-7 Gérer les clients et les chambres | 3 | TC-04, TC-05, TC-24 | 3 PASS, 0 FAIL |
+| SOL-8 Réserver depuis l'espace client | 3 | TC-22, TC-23, TC-25 | 3 PASS, 0 FAIL |
 | SOL-9 Voir les chambres libres sur des dates | 2 | TC-06 | 1 PASS, 0 FAIL |
 | SOL-10 Créer une réservation | 2 | TC-07, TC-08 | 2 PASS, 0 FAIL |
 | SOL-11 Empêcher les réservations impossibles | 3 | TC-09, TC-10, TC-11 | 3 PASS, 0 FAIL |
@@ -112,7 +126,7 @@ Le même essai à l'écran a montré que les messages d'erreur s'affichaient der
 
 ### Analyse
 
-- 23 tests : 9 positifs, 9 négatifs, 5 de valeurs limites. Bilan : 23 PASS, 0 FAIL.
+- 25 tests : 11 positifs, 9 négatifs, 5 de valeurs limites. Bilan : 25 PASS, 0 FAIL.
 - Les 12 Stories ont au moins un test. La couverture porte sur les cas principaux, pas sur chaque combinaison.
 - Aucun échec sur cette exécution.
 - Les réponses de l'assistant dépendent du modèle : TC-18 a échoué lors d'un essai précédent le 23 décembre 2026, puis réussi. Voir le [rapport de validation](../VALIDATION_TEXT_TO_SQL.md).

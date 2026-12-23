@@ -40,9 +40,9 @@ async function executer() {
   let cookie = '';
   const appel = async (chemin, body, options = {}) => {
     const res = await fetch(`http://127.0.0.1:${port}${chemin}`, {
-      method: body ? 'POST' : 'GET',
-      headers: { 'Content-Type': 'application/json', cookie: options.cookie ?? cookie },
-      body: body ? JSON.stringify(body) : undefined,
+      method: options.jpeg ? 'PUT' : body ? 'POST' : 'GET',
+      headers: { 'Content-Type': options.jpeg ? 'image/jpeg' : 'application/json', cookie: options.cookie ?? cookie },
+      body: options.jpeg || (body ? JSON.stringify(body) : undefined),
     });
     return { status: res.status, data: await res.json(), cookie: res.headers.get('set-cookie') };
   };
@@ -112,6 +112,18 @@ Fichier produit par \`npm run jira:xray\`, exécution du ${formatDateFr(todayISO
 ${table(['Clé', 'Epic', 'Story', 'Priorité', 'Points', 'Sprint', 'État à reporter'], STORIES.map((x) => [jira(x.id), EPICS.find((e) => e.id === x.epic).titre, x.titre, x.priorite, x.points, x.sprint, etatStory(x)]))}
 
 L'état découle des tests ci-dessous : une Story dont un test échoue n'est pas terminée.
+
+### Si l'ancien backlog est déjà dans Jira
+
+N'importez pas le fichier une deuxième fois : cela créerait des doublons. Modifiez ces éléments, avec les textes de [backlog-jira.csv](backlog-jira.csv).
+
+| Élément | Changement |
+|---|---|
+| Epic « Comptes et accès » | Description |
+| ${jira(5)} à ${jira(8)} | Titre, description, critères, priorité, points et étiquette de Sprint ; ${jira(7)} regroupe désormais les clients et les chambres |
+| ${jira(8)} | Epic « Réservations », Sprint 2 |
+| Sprint 2 | Sprint Goal ci-dessous |
+| Xray | Ajouter TC-21 à TC-25 ; mettre à jour TC-01 et le lien de TC-05, qui teste ${jira(7)} |
 
 ### Definition of Done (à copier dans la description du projet)
 

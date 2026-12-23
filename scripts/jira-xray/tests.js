@@ -207,4 +207,21 @@ module.exports = [
     const { data } = await appel('/api/client/reservations', null, { cookie: client });
     return { ok: data.length === 1 && data[0].chambre_numero === '102', obtenu: `${data.length} réservation affichée, chambre ${data.map((x) => x.chambre_numero).join(', ')}.` };
   }),
+  t(24, 7, 'positif', "Photo d'une chambre visible par les clients", `${CONNECTE} La chambre 201 n'a pas de photo ajoutée.`, [
+    ['Ouvrir Chambres et modifier la chambre 201', 'Aucune', "La photo d'illustration est affichée."],
+    ['Choisir une photo et enregistrer', 'Une image JPEG', 'La nouvelle photo est affichée.'],
+    ['Se connecter en client et rechercher des chambres', 'Du 01/10/2027 au 02/10/2027', 'La chambre 201 porte la nouvelle photo.'],
+  ], async ({ appel, client }) => {
+    const vue = async () => (await appel('/api/client/chambres?arrivee=2027-10-01&depart=2027-10-02', null, { cookie: client })).data.find((c) => c.numero === '201');
+    const avant = await vue();
+    const envoi = await appel('/api/chambres/4/photo', null, { jpeg: fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'img', 'chambres', 'suite.jpg')) });
+    const apres = await vue();
+    return { ok: !avant.photo_ajoutee && envoi.status === 200 && apres.photo_ajoutee, obtenu: `Envoi : réponse ${envoi.status}. Photo ajoutée visible par le client : avant ${avant.photo_ajoutee ? 'oui' : 'non'}, après ${apres.photo_ajoutee ? 'oui' : 'non'}.` };
+  }),
+  t(25, 8, 'positif', 'Type et prix affichés pour chaque chambre', `${CLIENT} Chambre 202 : Double, 139 €, 2 personnes.`, [
+    ['Rechercher les chambres disponibles', 'Du 01/10/2027 au 02/10/2027, 2 personnes', 'La chambre 202 indique : type Double, 139 € par nuit, 2 personnes, étage 2.'],
+  ], async ({ appel, client }) => {
+    const c = (await appel('/api/client/chambres?arrivee=2027-10-01&depart=2027-10-02', null, { cookie: client })).data.find((x) => x.numero === '202');
+    return { ok: c?.type === 'Double' && c.prix_nuit === 139 && c.capacite === 2 && c.etage === 2, obtenu: c ? `Chambre 202 : ${c.type}, ${euros(c.prix_nuit)}, ${c.capacite} personnes, étage ${c.etage}.` : 'Chambre 202 absente.' };
+  }),
 ];

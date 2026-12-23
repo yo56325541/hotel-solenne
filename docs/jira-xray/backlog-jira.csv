@@ -1,5 +1,5 @@
 "Work item ID","Parent","Work type","Summary","Description","Priority","Story Points","Label"
-"1","","Epic","Comptes et accès","Réserver l'accès aux données de l'hôtel au personnel identifié.","High","","solenne"
+"1","","Epic","Comptes et accès","Donner à chaque client son espace et réserver la gestion aux administrateurs.","High","","solenne"
 "2","","Epic","Clients et chambres","Tenir à jour les fiches des clients et le parc de chambres.","High","","solenne"
 "3","","Epic","Réservations","Enregistrer des séjours sans erreur de montant ni double réservation.","High","","solenne"
 "4","","Epic","Pilotage et assistant IA","Suivre l'activité et interroger les données en français, sans risque pour la base.","High","","solenne"
@@ -23,12 +23,13 @@ Priorité : Les données des clients sont personnelles.","Highest","5","sprint-1
 Critères d'acceptation
 1. Given un client existant, When je crée une autre fiche avec le même e-mail, Then la création est refusée.
 2. Given le formulaire de chambre, When la capacité est hors des bornes 1 à 12, Then l'enregistrement est refusé.
+3. Given une chambre existante, When un administrateur lui ajoute une photo, Then les clients voient cette photo.
 
 Priorité : Nécessaire aux réservations, mais ces fiches changent peu.","Medium","5","sprint-1"
 "8","3","Story","Réserver depuis l'espace client","En tant que client, je veux voir les chambres disponibles et mes réservations afin de demander un séjour sans appeler l'hôtel.
 
 Critères d'acceptation
-1. Given des dates choisies, When je lance la recherche, Then seules les chambres libres sont affichées.
+1. Given des dates choisies, When je lance la recherche, Then seules les chambres libres sont affichées, avec leur type, leur prix et leur capacité.
 2. Given une chambre disponible, When je la réserve, Then une demande « En attente » apparaît dans mes réservations.
 3. Given d'autres clients ont des séjours, When j'ouvre mon espace, Then je ne vois que les miens.
 
