@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/css/styles.css?v=3" />
+  <link rel="stylesheet" href="/css/styles.css?v=4" />
 </head>
 <body>
   <div class="app">
@@ -34,6 +34,10 @@
         <button type="button" class="nav-btn" data-view="rapport">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M8 15l3.2-3.8 2.6 2.2L18 8"/></svg>
           Rapport
+        </button>
+        <button type="button" class="nav-btn" data-view="assistant">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 17h-7l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 5 5z"/><path d="M8 9.5h8M8 12.8h5"/></svg>
+          Assistant IA
         </button>
       </nav>
       <div class="profile">
@@ -83,7 +87,7 @@
 
         // Charge l'app principale
         const script = document.createElement('script');
-        script.src = '/js/app.js?v=3';
+        script.src = '/js/app.js?v=4';
         document.body.appendChild(script);
       } catch {
         window.location.replace('/login.html');

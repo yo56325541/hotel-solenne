@@ -300,6 +300,21 @@ textarea { min-height: 84px; resize: vertical; }
 .linked li { background: #f6f7fb; border-radius: 12px; padding: 8px 10px; font-size: 13px; }
 .block-title { margin: 0; font-weight: 800; }
 
+.ask-card { padding: 22px; }
+.ask-card h2 { margin: 0 0 12px; font-size: 20px; }
+.ask-form { display: flex; gap: 12px; align-items: flex-end; }
+.ask-form .field { flex: 1; }
+.ask-form .field input { border: 1px solid #eceef5; border-radius: 12px; padding: 10px 12px; }
+.ask-examples { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+.ask-examples .btn { text-align: left; }
+.ask-alert { margin: 0 0 14px; padding: 12px 14px; background: var(--red-bg); border-radius: 12px; font-weight: 700; }
+.ask-value { margin: 0; font-size: 40px; font-weight: 800; letter-spacing: -0.03em; }
+.ask-sql { margin-top: 16px; color: #667085; font-weight: 700; }
+.ask-sql summary { cursor: pointer; }
+.ask-sql pre { margin: 10px 0 0; padding: 14px; background: #f6f7fb; border-radius: 12px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink); font-weight: 400; }
+.ask-card .linked li { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.ask-card .linked .name-btn { text-align: left; }
+
 #toasts { position: fixed; right: 20px; bottom: 20px; display: flex; flex-direction: column; gap: 8px; z-index: 70; }
 .toast { background: var(--purple); color: #fff; border-radius: 14px; padding: 12px 14px; font-weight: 800; box-shadow: var(--shadow); max-width: 320px; }
 .toast.err { background: var(--red); }

@@ -13,6 +13,7 @@ const session = require('express-session');
 const { db, dbFile, init, syncStatuses } = require('./db');
 const { buildReport } = require('./report');
 const { initUsers, requireAuth, registerAuthRoutes } = require('./auth');
+const { registerAssistantRoutes } = require('./assistant/routes');
 const {
   todayISO,
   addDays,
@@ -533,6 +534,8 @@ function validateReservation(payload, excludeId, existing) {
     : chambre.prix_nuit;
   return { prix_nuit: prix, montant_total: round2(prix * nuits) };
 }
+
+registerAssistantRoutes(app);
 
 app.use('/api', (req, res) => {
   fail(res, 404, 'Ressource introuvable.');

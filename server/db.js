@@ -5,9 +5,9 @@ const path = require('path');
 const { DatabaseSync } = require('node:sqlite');
 const { todayISO, addDays, round2 } = require('./dates');
 
-const dataDir = path.join(__dirname, '..', 'data');
-const dbFile = path.join(dataDir, 'hotel.db');
-fs.mkdirSync(dataDir, { recursive: true });
+// HOTEL_DB permet d'utiliser une autre base (démonstration, tests).
+const dbFile = path.resolve(process.env.HOTEL_DB || path.join(__dirname, '..', 'data', 'hotel.db'));
+fs.mkdirSync(path.dirname(dbFile), { recursive: true });
 
 const db = new DatabaseSync(dbFile);
 db.exec('PRAGMA foreign_keys = ON');

@@ -176,6 +176,7 @@ function setChrome() {
     clients: 'Clients',
     chambres: 'Chambres',
     rapport: 'Rapport',
+    assistant: 'Assistant IA',
   };
   const actions = {
     dashboard: ['Nouvelle réservation', 'new-res'],
@@ -183,6 +184,7 @@ function setChrome() {
     clients: ['Nouveau client', 'new-client'],
     chambres: ['Nouvelle chambre', 'new-room'],
     rapport: ['Imprimer', 'print'],
+    assistant: ['', ''],
   };
   const title = titles[state.view];
   const [label, action] = actions[state.view];
@@ -191,8 +193,9 @@ function setChrome() {
   const btn = document.getElementById('primary-action');
   btn.textContent = label;
   btn.dataset.action = action;
-  btn.hidden = state.view === 'dashboard';
+  btn.hidden = state.view === 'dashboard' || state.view === 'assistant';
   const search = document.getElementById('global-search');
+  search?.closest('.search').toggleAttribute('hidden', state.view === 'assistant');
   if (search && document.activeElement !== search) search.value = state.search;
   document.querySelectorAll('.nav-btn').forEach((el) => {
     el.classList.toggle('active', el.dataset.view === state.view);
@@ -209,6 +212,10 @@ async function navigate(view) {
     return;
   }
   state.viewMounted = view;
+  if (view === 'assistant') {
+    await showAssistant(ticket);
+    return;
+  }
   root.innerHTML = '<p class="muted">Chargement…</p>';
   try {
     if (view === 'dashboard') {
@@ -675,6 +682,109 @@ function stayReportTable(rows) {
   </table></div>`;
 }
 
+const QUESTIONS_EXEMPLES = [
+  "Quel est le chiffre d'affaires de ce mois-ci ?",
+  'Quelles sont les cinq chambres les plus réservées cette année ?',
+  "Quels clients sont présents à l'hôtel aujourd'hui ?",
+  'Combien de nuits ont été vendues le mois dernier ?',
+];
+const ISSUE_LABEL = { ok: 'Répondu', refusee: 'Hors sujet', bloquee: 'Bloquée', erreur: 'Échec' };
+const ISSUE_BADGE = { ok: 'confirmee', refusee: 'terminee', bloquee: 'annulee', erreur: 'en_attente' };
+
+async function showAssistant(ticket) {
+  document.getElementById('view').innerHTML = `
+    <div class="dash">
+      <section class="card ask-card">
+        <p class="error ask-alert" id="ask-alert" role="alert" hidden></p>
+        <form id="ask-form" class="ask-form">
+          <label class="field"><span>Votre question</span>
+            <input name="question" required minlength="3" maxlength="300" autocomplete="off" placeholder="Ex. : Quels clients partent demain ?" />
+          </label>
+          <button type="submit" class="btn primary">Demander</button>
+        </form>
+        <div class="ask-examples">
+          ${QUESTIONS_EXEMPLES.map((q) => `<button type="button" class="btn ghost small" data-action="ask" data-question="${esc(q)}">${esc(q)}</button>`).join('')}
+        </div>
+        <p class="hint">Un modèle local (Ollama) traduit la question en requête de lecture. Il n'a pas accès aux e-mails, téléphones ni adresses, et ne peut rien modifier. Il peut se tromper : la requête exécutée est affichée avec le résultat.</p>
+      </section>
+      <section class="card ask-card" id="ask-result" aria-live="polite" hidden></section>
+      <section class="card ask-card" id="ask-history" hidden></section>
+    </div>`;
+  loadAskHistory(ticket);
+  try {
+    const etat = await api('/api/assistant/statut');
+    if (ticket !== seq || etat.pret) return;
+    const alerte = document.getElementById('ask-alert');
+    alerte.textContent = etat.message;
+    alerte.hidden = false;
+  } catch { /* la question affichera l'erreur */ }
+}
+
+async function loadAskHistory(ticket) {
+  try {
+    const rows = await api('/api/assistant/historique');
+    const box = document.getElementById('ask-history');
+    if (ticket !== seq || !box || !rows.length) return;
+    box.hidden = false;
+    box.innerHTML = `<h2>Vos dernières questions</h2><ul class="linked">${rows.map((row) => `<li>
+      <button type="button" class="name-btn" data-action="ask" data-question="${esc(row.question)}">${esc(row.question)}</button>
+      <span class="badge ${ISSUE_BADGE[row.statut]}">${ISSUE_LABEL[row.statut]}</span></li>`).join('')}</ul>`;
+  } catch { /* historique facultatif */ }
+}
+
+async function askAssistant(question) {
+  const form = document.getElementById('ask-form');
+  const out = document.getElementById('ask-result');
+  if (!form || !out || form.dataset.busy) return;
+  const ticket = seq;
+  const boutons = document.querySelectorAll('#ask-form button, [data-action="ask"]');
+  form.question.value = question;
+  form.dataset.busy = '1';
+  boutons.forEach((b) => { b.disabled = true; });
+  out.hidden = false;
+  out.innerHTML = '<p class="muted">Recherche en cours… La première question peut prendre une quinzaine de secondes, le temps de charger le modèle.</p>';
+  try {
+    const data = await api('/api/assistant/question', { method: 'POST', body: { question } });
+    if (ticket !== seq) return;
+    out.innerHTML = askHtml(data);
+  } catch (err) {
+    if (ticket !== seq) return;
+    out.innerHTML = `<p class="error">${esc(err.message)}</p>`;
+  } finally {
+    delete form.dataset.busy;
+    boutons.forEach((b) => { b.disabled = false; });
+  }
+  loadAskHistory(ticket);
+}
+
+function askCell(value, colonne) {
+  if (value == null) return '—';
+  if (typeof value === 'number') {
+    if (/chiffre|montant|prix|revenu|tarif|(^|_)ca(_|$)/i.test(colonne)) return money(value);
+    return new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 }).format(value);
+  }
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return frDate(value);
+  return esc(STATUT_LABEL[value] || value);
+}
+
+function askHtml(data) {
+  const sql = data.sql ? `<details class="ask-sql"><summary>Requête SQL ${data.statut === 'ok' ? 'exécutée' : 'refusée'}</summary><pre>${esc(data.sql)}</pre></details>` : '';
+  if (data.statut !== 'ok') return `<h2>${esc(data.question)}</h2><p>${esc(data.message)}</p>${sql}`;
+  const noms = data.colonnes.map((c) => { const t = c.replace(/_/g, ' '); return t.charAt(0).toUpperCase() + t.slice(1); });
+  let corps;
+  if (!data.lignes.length) {
+    corps = '<p>Aucun résultat pour cette question.</p>';
+  } else if (data.lignes.length === 1 && data.colonnes.length === 1) {
+    corps = `<p class="ask-value">${askCell(data.lignes[0][0], data.colonnes[0])}</p><p class="muted">${esc(noms[0])}</p>`;
+  } else {
+    const num = data.colonnes.map((_, i) => data.lignes.some((l) => typeof l[i] === 'number'));
+    corps = `<div class="table-wrap"><table><thead><tr>${noms.map((n, i) => `<th class="${num[i] ? 'num' : ''}">${esc(n)}</th>`).join('')}</tr></thead>
+      <tbody>${data.lignes.map((l) => `<tr>${l.map((v, i) => `<td class="${num[i] ? 'num' : ''}">${askCell(v, data.colonnes[i])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+      ${data.tronque ? `<p class="muted">Seules les ${data.lignes.length} premières lignes sont affichées.</p>` : ''}`;
+  }
+  return `<h2>${esc(data.question)}</h2>${corps}${sql}`;
+}
+
 function field(name, label, input, wide) {
   return `<label class="field ${wide ? 'full' : ''}"><span>${label}</span>${input}</label>`;
 }
@@ -922,6 +1032,7 @@ document.addEventListener('click', (event) => {
   else if (action === 'close-modal') document.getElementById('modal').close();
   else if (action === 'print') window.print();
   else if (action === 'range') applyRange(btn.dataset.range);
+  else if (action === 'ask') askAssistant(btn.dataset.question);
   else if (action === 'logout') handleLogout();
 });
 
@@ -941,6 +1052,11 @@ document.addEventListener('submit', async (event) => {
   if (form.id === 'report-filters') {
     event.preventDefault();
     loadReport();
+    return;
+  }
+  if (form.id === 'ask-form') {
+    event.preventDefault();
+    askAssistant(form.question.value.trim());
     return;
   }
   const kind = form.dataset.form;
