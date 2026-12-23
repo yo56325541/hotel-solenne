@@ -140,6 +140,12 @@ ${execution(1)}
 
 ${execution(2)}
 
+### Échec constaté puis corrigé
+
+TC-14 a échoué le 23 décembre 2026 : le tableau de bord affichait « Booked » pour un séjour confirmé (10 février 2027) comme pour un séjour terminé (19 décembre 2026). Preuve : [capture avant correction](TC-14-avant-correction.jpg). Le défaut a ensuite été corrigé. Dans Xray, gardez ce FAIL dans la Test Execution 2 et enregistrez la vérification après correction à part.
+
+Le même essai à l'écran a montré que les messages d'erreur s'affichaient derrière le formulaire ouvert (TC-04, TC-08, TC-11). Ils apparaissent maintenant dans le formulaire.
+
 ### Couverture
 
 ${table(['Story', 'Critères', 'Tests', 'Résultat'], STORIES.map((x) => { const l = TESTS.filter((y) => y.story === x.id); return [`${jira(x.id)} ${x.titre}`, x.criteres.length, l.map(tc).join(', '), bilan(l)]; }))}

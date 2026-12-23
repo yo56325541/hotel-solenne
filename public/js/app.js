@@ -97,10 +97,10 @@ function revenueInMonth(rows, ym) {
 }
 
 function statusPill(statut) {
-  if (statut === 'annulee') return '<span class="pill canceled">Canceled</span>';
-  if (statut === 'en_attente') return '<span class="pill pending">Pending</span>';
-  if (statut === 'terminee') return '<span class="pill booked">Booked</span>';
-  return '<span class="pill booked">Booked</span>';
+  if (statut === 'annulee') return '<span class="pill canceled">Annulée</span>';
+  if (statut === 'en_attente') return '<span class="pill pending">En attente</span>';
+  if (statut === 'terminee') return '<span class="pill done">Terminée</span>';
+  return '<span class="pill booked">Confirmée</span>';
 }
 
 function isoLocal(date) {

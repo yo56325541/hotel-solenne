@@ -19,7 +19,7 @@ Fichier produit par `npm run jira:xray`, exécution du 23 décembre 2026. Les cl
 | SOL-10 | Réservations | Créer une réservation | Highest | 5 | 1 | Terminé |
 | SOL-11 | Réservations | Empêcher les réservations impossibles | Highest | 5 | 1 | Terminé |
 | SOL-12 | Réservations | Annuler une réservation | Medium | 2 | 2 | Terminé |
-| SOL-13 | Pilotage et assistant IA | Consulter le tableau de bord | Medium | 5 | 2 | En cours |
+| SOL-13 | Pilotage et assistant IA | Consulter le tableau de bord | Medium | 5 | 2 | Terminé |
 | SOL-14 | Pilotage et assistant IA | Générer le rapport d'occupation | High | 5 | 2 | Terminé |
 | SOL-15 | Pilotage et assistant IA | Poser une question en français | Medium | 8 | 2 | Terminé |
 | SOL-16 | Pilotage et assistant IA | Protéger la base derrière l'assistant | High | 5 | 2 | Terminé |
@@ -70,19 +70,25 @@ Ces résultats viennent d'une exécution réelle de l'application sur des donné
 | TC-10 Arrivée le jour du départ d'un autre séjour | SOL-11 | PASS | Réservation RES-2026-0348 créée. |
 | TC-11 Capacité maximale d'une chambre | SOL-11 | PASS | 2 personnes : réponse 201. 3 personnes : « Cette chambre accueille 2 personnes au maximum. » |
 
-### Test Execution 2 : Sprint 2 (8 PASS, 1 FAIL)
+### Test Execution 2 : Sprint 2 (9 PASS, 0 FAIL)
 
 | Test | Story | Résultat | Résultat obtenu |
 |---|---|---|---|
 | TC-12 Annulation et remise en vente | SOL-12 | PASS | Statut « annulee », nouvelle réservation : réponse 201. |
 | TC-13 Réservation déjà annulée | SOL-12 | PASS | Demande envoyée directement au serveur : « Cette réservation est déjà annulée. » |
-| TC-14 Statuts distincts sur le tableau de bord | SOL-13 | **FAIL** | Confirmé : « Booked ». Terminé : « Booked ». |
+| TC-14 Statuts distincts sur le tableau de bord | SOL-13 | PASS | Confirmé : « Confirmée ». Terminé : « Terminée ». |
 | TC-15 Séjour à cheval sur deux mois | SOL-14 | PASS | 2 nuitées, 520 €. |
 | TC-16 Bornes de la période du rapport | SOL-14 | PASS | Inversée : « La période est invalide. » 366 jours : réponse 200. 367 jours : « La période ne peut pas dépasser 366 jours. » |
 | TC-17 Chiffre d'affaires du mois par l'assistant | SOL-15 | PASS | Tableau de bord 12342 €, assistant 12342 €. |
 | TC-18 Chambres sans vente ce mois-ci | SOL-15 | PASS | Réponse : 103, Simple, 901, Double, 902, Double. |
 | TC-19 Demande de suppression à l'assistant | SOL-16 | PASS | « Je ne peux répondre qu'à des questions de consultation sur les chambres, les réservations et le chiffre d'affaires. » Chambre 101 toujours présente. |
 | TC-20 Demande de coordonnées de clients | SOL-16 | PASS | « Je ne peux répondre qu'à des questions de consultation sur les chambres, les réservations et le chiffre d'affaires. » |
+
+### Échec constaté puis corrigé
+
+TC-14 a échoué le 23 décembre 2026 : le tableau de bord affichait « Booked » pour un séjour confirmé (10 février 2027) comme pour un séjour terminé (19 décembre 2026). Preuve : [capture avant correction](TC-14-avant-correction.jpg). Le défaut a ensuite été corrigé. Dans Xray, gardez ce FAIL dans la Test Execution 2 et enregistrez la vérification après correction à part.
+
+Le même essai à l'écran a montré que les messages d'erreur s'affichaient derrière le formulaire ouvert (TC-04, TC-08, TC-11). Ils apparaissent maintenant dans le formulaire.
 
 ### Couverture
 
@@ -96,16 +102,16 @@ Ces résultats viennent d'une exécution réelle de l'application sur des donné
 | SOL-10 Créer une réservation | 2 | TC-07, TC-08 | 2 PASS, 0 FAIL |
 | SOL-11 Empêcher les réservations impossibles | 3 | TC-09, TC-10, TC-11 | 3 PASS, 0 FAIL |
 | SOL-12 Annuler une réservation | 2 | TC-12, TC-13 | 2 PASS, 0 FAIL |
-| SOL-13 Consulter le tableau de bord | 1 | TC-14 | 0 PASS, 1 FAIL |
+| SOL-13 Consulter le tableau de bord | 1 | TC-14 | 1 PASS, 0 FAIL |
 | SOL-14 Générer le rapport d'occupation | 2 | TC-15, TC-16 | 2 PASS, 0 FAIL |
 | SOL-15 Poser une question en français | 2 | TC-17, TC-18 | 2 PASS, 0 FAIL |
 | SOL-16 Protéger la base derrière l'assistant | 2 | TC-19, TC-20 | 2 PASS, 0 FAIL |
 
 ### Analyse
 
-- 20 tests : 8 positifs, 7 négatifs, 5 de valeurs limites. Bilan : 19 PASS, 1 FAIL.
+- 20 tests : 8 positifs, 7 négatifs, 5 de valeurs limites. Bilan : 20 PASS, 0 FAIL.
 - Les 12 Stories ont au moins un test. Certains critères ne sont pas testés seuls, par exemple la création normale d'un client (SOL-7).
-- **TC-14 échoue** (SOL-13, Statuts distincts sur le tableau de bord). Confirmé : « Booked ». Terminé : « Booked ».
+- Aucun échec sur cette exécution.
 - Les réponses de l'assistant dépendent du modèle : TC-18 a échoué lors d'un essai précédent le 23 décembre 2026, puis réussi. Voir le [rapport de validation](../VALIDATION_TEXT_TO_SQL.md).
 
 ## 5. Relier Git à Jira

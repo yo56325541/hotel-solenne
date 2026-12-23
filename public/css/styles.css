@@ -231,6 +231,7 @@ tbody tr:hover td { background: #fbfbfe; }
   font-weight: 800;
 }
 .pill.booked, .badge.confirmee, .badge.libre { background: var(--green-bg); color: var(--green); }
+.pill.done { background: #eef0f5; color: #667085; }
 .pill.canceled, .badge.annulee { background: var(--red-bg); color: var(--red); }
 .pill.pending, .badge.en_attente, .badge.maintenance { background: #fff4e8; color: #e08a2c; }
 .badge.terminee { background: #eef0f5; color: #667085; }
