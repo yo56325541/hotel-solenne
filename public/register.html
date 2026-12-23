@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Inscription — Hôtel Solenne</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --purple: #6d5df6;
+      --purple-dark: #5245cc;
+      --purple-soft: #efeaff;
+      --ink: #1d2433;
+      --muted: #667085;
+      --line: #eceef5;
+      --red: #ef4d5d;
+      --red-bg: #ffecee;
+      --green: #1f9d55;
+      --green-bg: #e8f8ee;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      min-height: 100%;
+      font-family: Nunito, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background: linear-gradient(135deg, #f4f1ff 0%, #eaf3ff 100%);
+    }
+    body { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; padding: 24px; }
+
+    .card {
+      background: #fff;
+      border-radius: 24px;
+      box-shadow: 0 20px 60px rgba(109,93,246,0.13);
+      width: 100%;
+      max-width: 480px;
+      padding: 40px 36px 32px;
+    }
+
+    .logo { font-size: 28px; font-weight: 800; letter-spacing: -0.04em; color: var(--purple); margin-bottom: 6px; }
+    .logo span { color: var(--ink); }
+    .card-title { font-size: 22px; font-weight: 800; margin-bottom: 4px; }
+    .card-sub { color: var(--muted); font-size: 14px; font-weight: 600; margin-bottom: 28px; }
+
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+    label { font-size: 13px; font-weight: 800; color: var(--muted); }
+    input {
+      border: 1.5px solid var(--line);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 15px;
+      font-family: inherit;
+      color: var(--ink);
+      font-weight: 600;
+      outline: none;
+      transition: border-color .18s;
+      width: 100%;
+    }
+    input:focus { border-color: var(--purple); box-shadow: 0 0 0 3px rgba(109,93,246,0.12); }
+
+    .password-hint { font-size: 12px; color: var(--muted); font-weight: 600; margin-top: 4px; }
+
+    .strength-bar { height: 4px; border-radius: 999px; background: var(--line); margin-top: 8px; overflow: hidden; }
+    .strength-fill { height: 100%; border-radius: 999px; transition: width .3s, background .3s; width: 0; }
+
+    .btn-submit {
+      width: 100%;
+      background: var(--purple);
+      color: #fff;
+      border: 0;
+      border-radius: 14px;
+      padding: 14px;
+      font-size: 16px;
+      font-weight: 800;
+      font-family: inherit;
+      cursor: pointer;
+      margin-top: 8px;
+      transition: background .18s;
+    }
+    .btn-submit:hover { background: var(--purple-dark); }
+    .btn-submit:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .error-box {
+      display: none;
+      background: var(--red-bg);
+      color: var(--red);
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+
+    .footer-link { text-align: center; margin-top: 20px; font-size: 14px; color: var(--muted); font-weight: 600; }
+    .footer-link a { color: var(--purple); font-weight: 800; text-decoration: none; }
+    .footer-link a:hover { text-decoration: underline; }
+
+    .back-link { margin-top: 16px; text-align: center; }
+    .back-link a { font-size: 13px; color: var(--muted); font-weight: 700; text-decoration: none; }
+    .back-link a:hover { color: var(--purple); }
+
+    .spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.4); border-top-color: #fff; border-radius: 50%; animation: spin .6s linear infinite; vertical-align: middle; margin-right: 6px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @media (max-width: 480px) {
+      .card { padding: 28px 20px 24px; }
+      .form-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <div class="logo">S<span>olenne</span></div>
+    <h1 class="card-title">Créer un compte</h1>
+    <p class="card-sub">Accédez au tableau de bord de l'Hôtel Solenne</p>
+
+    <div class="error-box" id="error-box"></div>
+
+    <form id="register-form" novalidate>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="prenom">Prénom</label>
+          <input id="prenom" name="prenom" type="text" placeholder="Marie" required autocomplete="given-name" />
+        </div>
+        <div class="form-group">
+          <label for="nom">Nom</label>
+          <input id="nom" name="nom" type="text" placeholder="Dupont" required autocomplete="family-name" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="email">Adresse e-mail</label>
+        <input id="email" name="email" type="email" placeholder="votre@email.com" required autocomplete="email" />
+      </div>
+
+      <div class="form-group">
+        <label for="password">Mot de passe</label>
+        <input id="password" name="password" type="password" placeholder="6 caractères minimum" required autocomplete="new-password" />
+        <div class="strength-bar"><div class="strength-fill" id="strength-fill"></div></div>
+        <span class="password-hint" id="strength-label">Entrez un mot de passe</span>
+      </div>
+
+      <div class="form-group">
+        <label for="password2">Confirmer le mot de passe</label>
+        <input id="password2" name="password2" type="password" placeholder="••••••••" required autocomplete="new-password" />
+      </div>
+
+      <button type="submit" class="btn-submit" id="submit-btn">Créer mon compte</button>
+    </form>
+
+    <p class="footer-link">
+      Déjà un compte ? <a href="/login.html">Se connecter</a>
+    </p>
+    <div class="back-link"><a href="/landing.html">← Retour à l'accueil</a></div>
+  </div>
+
+  <script>
+    // Si déjà connecté, aller directement à l'app
+    fetch('/auth/me').then(r => r.json()).then(data => {
+      if (data.authenticated) window.location.replace('/index.html');
+    }).catch(() => {});
+
+    const form      = document.getElementById('register-form');
+    const btn       = document.getElementById('submit-btn');
+    const errBox    = document.getElementById('error-box');
+    const pwdInput  = document.getElementById('password');
+    const fill      = document.getElementById('strength-fill');
+    const lbl       = document.getElementById('strength-label');
+
+    function showError(msg) {
+      errBox.textContent = msg;
+      errBox.style.display = 'block';
+    }
+    function hideError() { errBox.style.display = 'none'; }
+
+    // Jauge de force du mot de passe
+    pwdInput.addEventListener('input', () => {
+      const v = pwdInput.value;
+      let score = 0;
+      if (v.length >= 6)  score++;
+      if (v.length >= 10) score++;
+      if (/[A-Z]/.test(v)) score++;
+      if (/[0-9]/.test(v)) score++;
+      if (/[^A-Za-z0-9]/.test(v)) score++;
+
+      const levels = [
+        { w: '0%',   bg: 'transparent', txt: 'Entrez un mot de passe' },
+        { w: '25%',  bg: '#ef4d5d',     txt: 'Très faible' },
+        { w: '50%',  bg: '#ff8b4a',     txt: 'Faible' },
+        { w: '70%',  bg: '#f0c420',     txt: 'Moyen' },
+        { w: '88%',  bg: '#1f9d55',     txt: 'Fort' },
+        { w: '100%', bg: '#0d9488',     txt: 'Très fort' },
+      ];
+      const lvl = v.length === 0 ? 0 : Math.min(score + 1, 5);
+      fill.style.width      = levels[lvl].w;
+      fill.style.background = levels[lvl].bg;
+      lbl.textContent       = levels[lvl].txt;
+    });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      hideError();
+
+      const prenom = form.prenom.value.trim();
+      const nom    = form.nom.value.trim();
+      const email  = form.email.value.trim();
+      const pwd    = form.password.value;
+      const pwd2   = form.password2.value;
+
+      if (!prenom || !nom) { showError('Le prénom et le nom sont obligatoires.'); return; }
+      if (!email)          { showError('Indiquez votre adresse e-mail.'); return; }
+      if (pwd.length < 6)  { showError('Le mot de passe doit comporter au moins 6 caractères.'); return; }
+      if (pwd !== pwd2)    { showError('Les deux mots de passe ne correspondent pas.'); return; }
+
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span>Création du compte…';
+
+      try {
+        const res  = await fetch('/auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ prenom, nom, email, password: pwd }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showError(data.error || "Erreur lors de l'inscription.");
+          btn.disabled = false;
+          btn.textContent = 'Créer mon compte';
+          return;
+        }
+        window.location.replace('/index.html');
+      } catch {
+        showError('Serveur injoignable. Vérifiez votre connexion.');
+        btn.disabled = false;
+        btn.textContent = 'Créer mon compte';
+      }
+    });
+  </script>
+</body>
+</html>

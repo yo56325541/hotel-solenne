@@ -1,0 +1,15 @@
+{
+  "name": "hotel-solenne",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Plateforme de réservation hôtelière — clients, chambres, réservations et rapport d'occupation",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "express": "^4.21.2",
+    "express-session": "^1.19.0"
+  }
+}
