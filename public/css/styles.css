@@ -289,6 +289,7 @@ dialog::backdrop { background: rgba(22, 24, 40, 0.45); }
 .modal-head h2 { margin: 0; font-size: 22px; }
 .modal-body { padding: 16px 18px 18px; }
 .icon-x { border: 0; background: transparent; font-size: 24px; color: var(--muted); }
+.form-error { margin: 0 18px 16px; padding: 12px 14px; background: var(--red-bg); color: #b4232f; border-radius: 12px; font-weight: 700; }
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .full { grid-column: 1 / -1; }
 .field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); font-weight: 800; }

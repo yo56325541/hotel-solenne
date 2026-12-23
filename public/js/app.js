@@ -140,7 +140,26 @@ function iconDelete(action, id) {
   return `<button type="button" class="icon-btn danger" data-action="${action}" data-id="${id}" aria-label="Supprimer" title="Supprimer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14"/><path d="M9 7V5h6v2"/><path d="M8 7l.7 12h6.6L16 7"/><path d="M10 11v5M14 11v5"/></svg></button>`;
 }
 
+/** Une fenêtre ouverte passe devant les notifications : l'erreur s'affiche alors dans la fenêtre. */
+function showModalError(message) {
+  const form = document.querySelector('#modal[open] form');
+  if (!form) return false;
+  clearModalError();
+  const box = document.createElement('p');
+  box.className = 'form-error';
+  box.setAttribute('role', 'alert');
+  box.textContent = message;
+  form.querySelector('.modal-foot').before(box);
+  box.scrollIntoView({ block: 'nearest' });
+  return true;
+}
+
+function clearModalError() {
+  document.querySelector('#modal .form-error')?.remove();
+}
+
 function toast(message, type) {
+  if (type === 'err' && showModalError(message)) return;
   const el = document.createElement('div');
   el.className = `toast${type === 'err' ? ' err' : ''}`;
   el.textContent = message;
@@ -1064,6 +1083,7 @@ document.addEventListener('submit', async (event) => {
   event.preventDefault();
   const submit = form.querySelector('[type="submit"]');
   submit.disabled = true;
+  clearModalError();
   try {
     if (kind === 'client') await saveClient(form);
     else if (kind === 'chambre') await saveRoom(form);
